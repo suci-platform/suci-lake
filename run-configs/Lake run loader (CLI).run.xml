@@ -1,0 +1,20 @@
+<!--
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
+  Sūci Lake. Proprietary: see LICENSE.
+
+  Lake: run loader (CLI): the lake loader's command line (LakeLoad); edit Program arguments (option config of your own).
+  Use it when: you load a file into a lake.
+  Shared, so it is in git: copy the configuration (Ctrl+D) to change it; a pull overwrites this file.
+-->
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Lake: run loader (CLI)" type="Application" factoryName="Application" folderName="IntelliJ-lake-run">
+    <option name="MAIN_CLASS_NAME" value="com.ash.suci.lake.load.LakeLoad" />
+    <module name="lake-load" />
+    <option name="VM_PARAMETERS" value="" />
+    <option name="PROGRAM_PARAMETERS" value="--help" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

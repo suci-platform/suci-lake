@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Sūci Lake · Delta, Iceberg and plain files, loaded and read as one lake.
+
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+  All rights reserved.
+
+  PROPRIETARY AND CONFIDENTIAL.
+
+  This file is the confidential and proprietary property of Ashutosh Sinha.
+  Unauthorised copying, use, modification, distribution or disclosure of this
+  file, via any medium, is strictly prohibited except with the express prior
+  written permission of the copyright holder.
+
+  See the LICENSE file in the root of this repository for the full terms.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>com.ash.suci.lake</groupId>
+    <artifactId>lake-parent</artifactId>
+    <version>0.1.0</version>
+  </parent>
+  <artifactId>lake-load</artifactId>
+  <name>Sūci Lake: the loader, archives, retention, undo, relocate, and the inbox (.ready hand-over)</name>
+
+  <dependencies>
+    <dependency><groupId>com.ash.suci.tools</groupId><artifactId>tools-settings</artifactId></dependency>
+    <dependency><groupId>com.ash.suci.tools</groupId><artifactId>tools-codec</artifactId></dependency>
+    <dependency><groupId>com.ash.suci.tools</groupId><artifactId>tools-files</artifactId></dependency>
+    <dependency><groupId>com.ash.suci.lake</groupId><artifactId>lake-io</artifactId></dependency>
+    <dependency><groupId>com.ash.suci.lake</groupId><artifactId>lake-files</artifactId></dependency>
+    <dependency><groupId>com.ash.suci.lake</groupId><artifactId>lake-contracts</artifactId></dependency>
+    <dependency><groupId>com.ash.suci.lake</groupId><artifactId>lake-config</artifactId></dependency>
+    <dependency><groupId>com.ash.suci.lake</groupId><artifactId>lake-delta</artifactId></dependency>
+    <dependency><groupId>com.ash.suci.lake</groupId><artifactId>lake-iceberg</artifactId></dependency>
+    <dependency><groupId>io.delta</groupId><artifactId>delta-kernel-api</artifactId><version>${delta-kernel.version}</version></dependency>
+    <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-databind</artifactId></dependency>
+    <dependency><groupId>com.fasterxml.jackson.dataformat</groupId><artifactId>jackson-dataformat-yaml</artifactId></dependency>
+    <dependency><groupId>com.github.luben</groupId><artifactId>zstd-jni</artifactId></dependency>
+    <dependency><groupId>org.slf4j</groupId><artifactId>slf4j-api</artifactId></dependency>
+    <dependency><groupId>com.ash.suci.lake</groupId><artifactId>lake-tck</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>com.adobe.testing</groupId><artifactId>s3mock</artifactId><version>${s3mock.version}</version><scope>test</scope></dependency>
+    <dependency><groupId>ch.qos.logback</groupId><artifactId>logback-classic</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>com.ash.suci.lake</groupId><artifactId>lake-delta</artifactId><version>${project.version}</version><type>test-jar</type><scope>test</scope></dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <!-- the test jar: the memory lake's tests reuse the table dumps (TableDump) -->
+      <plugin>
+        <artifactId>maven-jar-plugin</artifactId>
+        <executions><execution><goals><goal>test-jar</goal></goals></execution></executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

@@ -1,0 +1,4 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Sūci Lake. Proprietary: see LICENSE.
+# Official libraries only (design 7.1, guard ModuleRulesTest): a main source that names a table format's files or entries by hand
+# (a Delta log file name or action, a Parquet magic number, an Iceberg metadata key) fails, unless listed here with its step.
+# The list only shrinks; a listed file that no longer matches fails too.
