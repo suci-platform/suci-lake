@@ -21,3 +21,7 @@ suci-lake = "suci_lake.__main__:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["suci_lake"]
+
+[tool.pytest.ini_options]
+# tests keep their temporary files in the project, never in the system's /tmp (pytest empties this folder at each run)
+addopts = "--basetemp=.pytest_tmp"
