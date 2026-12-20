@@ -159,14 +159,14 @@ record LoadConfig(Source source, Target target, Parallel parallel, Memory memory
     static final String LOADER_ROWS = "loader-rows";
     static final List<String> DEFAULT_SORT = List.of("LEGAL_ENTITY", "DESK", "id");
     private static final Set<String> SECRETS = Set.of("access-key", "secret-key", "s3.access-key", "s3.secret-key", "session-token",
-            "s3.session-token", "credential", "token");
+            "s3.session-token", "credential", "token", "password");
     private static final Map<String, Set<String>> KEYS = Map.of(
             "", Set.of("source", "target", "parallel", "memory", "rejects", "report", "lock", "datasets", "guard"),
             "guard", Set.of("future-days", "zone", "max-drop-share", "force-drop"),
             "source", Set.of("files", "recursive", "storage-options", "format", "id", "date", "as-of", "date-from", "promote", "vectors", "vector", "flatten",
                     "partition-by", "pack", "connector", "latest-by", "dataset", "archive"),
             "source.archive", Set.of("max-mb", "max-ratio", "max-members", "validate"),
-            "target", Set.of("format", "path", "lake", "domain", "kind", "table", "storage-options", "mode", "properties", "iceberg", "layout",
+            "target", Set.of("format", "path", "lake", "domain", "kind", "table", "storage-options", "mode", "properties", "iceberg", "database", "layout",
                     "batch-id", "default-mode", "contract"),
             "target.layout", Set.of("sort-by", "file-size-mb", "row-group-mb", "compression", "vector-compression", "byte-stream-split",
                     "shard-aligned", "vector-type"),
@@ -462,6 +462,7 @@ record LoadConfig(Source source, Target target, Parallel parallel, Memory memory
         LakeTable entry = null;
         if (lakeRef != null && isLakeName(rt, lakeRef)) {
             lake = Lakes.read(rt, Lakes.sources(rt)).get(lakeRef);
+            refuseUnmanaged(lake);
             String kind = r.text(t, "kind", null);
             if (kind == null) {
                 throw new IllegalArgumentException("target.kind: name the kind whose table of lake " + lakeRef + " this load writes");
@@ -522,7 +523,7 @@ record LoadConfig(Source source, Target target, Parallel parallel, Memory memory
             agree(entry, "format", tf, entry.format());
         }
         if (!Stores.isBuiltIn(tf) && r.runtime().store(tf).isEmpty()) {
-            throw new IllegalArgumentException("target.format " + tf + ": delta, iceberg, files or a format whose store the runtime registers");
+            throw new IllegalArgumentException("target.format " + tf + ": delta, iceberg, files, postgres, aerospike or a format whose store the runtime registers");
         }
         // the load mode (docs/guides/DATA_LAKE_GUIDE.md section 5): target.mode (--mode, a .ready file's mode:), else the lake file's
         // entry (the table's default), else target.default-mode (the data inbox's default-mode), else append; replace (overwrite-dates)
@@ -548,9 +549,10 @@ record LoadConfig(Source source, Target target, Parallel parallel, Memory memory
         }
         src = withSlice(rt, src, packDir, r.text(s, "connector", null), r.text(t, "kind", null), r.text(t, "table", null), tf, loadMode);
         Map<String, String> targetStorage =t.has("storage-options") ? storage(r, t.path("storage-options"), "target.storage-options") : sourceStorage;
-        Map<String, String> iceberg = r.map(t.path("iceberg"), "target.iceberg");
-        iceberg.keySet().stream().filter(k -> SECRETS.contains(k) && !isReference(t.path("iceberg").path(k).asText())).findFirst().ifPresent(k -> {
-            throw new IllegalArgumentException("target.iceberg." + k + ": a secret is never written in the file; give ${AN_ENVIRONMENT_VARIABLE}");
+        // the format's own options: Iceberg's catalog (target.iceberg) or a postgres or aerospike lake's database (target.database), both handed to the store
+        Map<String, String> iceberg = (tf.equals("postgres") || tf.equals("aerospike")) ? r.map(t.path("database"), "target.database") : r.map(t.path("iceberg"), "target.iceberg");
+        iceberg.keySet().stream().filter(k -> SECRETS.contains(k) && !isReference(t.path((tf.equals("postgres") || tf.equals("aerospike")) ? "database" : "iceberg").path(k).asText())).findFirst().ifPresent(k -> {
+            throw new IllegalArgumentException("target." + ((tf.equals("postgres") || tf.equals("aerospike")) ? "database." : "iceberg.") + k + ": a secret is never written in the file; give ${AN_ENVIRONMENT_VARIABLE}");
         });
         if (entry != null) {                                // the lake file's layout where this file gives none; a different value is refused
             ObjectNode lo = l instanceof ObjectNode o ? o : t instanceof ObjectNode to ? to.putObject("layout") : JsonNodeFactory.instance.objectNode();
@@ -595,11 +597,19 @@ record LoadConfig(Source source, Target target, Parallel parallel, Memory memory
             }
             merged.putAll(props);
             props = merged;
+            if ((tf.equals("postgres") || tf.equals("aerospike")) && !lake.database().isEmpty()) {
+                Map<String, String> db = new LinkedHashMap<>(lake.database());
+                db.putAll(iceberg);
+                iceberg = db;
+            }
             if (tf.equals("iceberg") && !lake.catalog().isEmpty()) {
                 Map<String, String> cat = new LinkedHashMap<>(lake.catalog());
                 cat.putAll(iceberg);
                 iceberg = cat;
             }
+        }
+        if (entry == null && path != null) {
+            refuseUnmanagedRoot(rt, path);
         }
         props = com.ash.suci.lake.spi.TableProperties.forStore(tf, props);     // the product's names as the format's own (TableProperties)
         Target tgt = new Target(tf, path, r.text(t, "lake", null), domain, r.text(t, "kind", null), table, targetStorage, props, iceberg, layout,
@@ -675,6 +685,48 @@ record LoadConfig(Source source, Target target, Parallel parallel, Memory memory
         } catch (IOException | RuntimeException e) {
             throw new IllegalArgumentException("target.contract " + file + ": cannot be read (" + e.getMessage() + ")");
         }
+    }
+
+    /** A load never writes into a lake that is not this library's to write to ({@code managed: false}: a source root, a folder or bucket someone else owns). */
+    static void refuseUnmanaged(Lake lake) {
+        if (!lake.managed()) {
+            throw new IllegalArgumentException("target.lake " + lake.name() + ": this lake is unmanaged (managed: false in its lake file): it is a folder or bucket "
+                    + "that is read, never written to, so no load writes into it. Load into a managed lake, or remove managed: false from its lake file if "
+                    + "this product is to own it");
+        }
+    }
+
+    /** As {@link #refuseUnmanaged}, for a load that names a table's folder ({@code target.path}) at or inside the root of an unmanaged lake. */
+    static void refuseUnmanagedRoot(com.ash.suci.lake.LakeRuntime rt, String path) {
+        Lakes all;
+        try {
+            all = Lakes.read(rt, Lakes.sources(rt));
+        } catch (RuntimeException e) {
+            return;                                     // lake files that cannot be read are reported where they are read
+        }
+        String p = norm(path);
+        for (Lake l : all.all().values()) {
+            if (l.managed() || l.inMemory() || l.root() == null) {
+                continue;
+            }
+            String root = norm(l.root());
+            if (!root.isEmpty() && (p.equals(root) || p.startsWith(root + "/"))) {
+                throw new IllegalArgumentException("target.path " + path + ": this folder is inside the root of lake " + l.name() + ", which is unmanaged "
+                        + "(managed: false): it is read, never written to, so no load writes into it");
+            }
+        }
+    }
+
+    private static String norm(String path) {
+        String r = path.replace('\\', '/');
+        if (!r.contains("://")) {
+            try {
+                r = java.nio.file.Path.of(r).toAbsolutePath().normalize().toString().replace('\\', '/');
+            } catch (RuntimeException e) {
+                // a path the platform cannot parse is compared as written
+            }
+        }
+        return r.length() > 1 && r.endsWith("/") ? r.substring(0, r.length() - 1) : r;
     }
 
     /** Whether {@code target.lake} is a lake file's name (a plain name; anything else is refused by {@link #folderLake}). */

@@ -18,7 +18,7 @@ config: |                    # the loader's configuration; ${store}, ${lake}, ${
 steps:                       # load | undo | retention | store (a store operation: read-doc, scan-at, delete-row, ...) | parallel: [steps]
   - load: []
 tables: [risk/scenario-pv]   # read back and compared (default risk/scenario-pv)
-stores: [delta, iceberg, files]    # default: all three
+stores: [delta, iceberg, files]    # default: all three, and postgres and aerospike with --containers
 ```
 
 Other keys: `local-only` (not on the memory or S3 rows), `not-on` (a storage the case cannot run on, with the reason), `foreign` (tables written by
@@ -30,9 +30,11 @@ size guards), `layout`, `load` (modes, batches, vectors, loader rows, contracts)
 
 | Row | What changes | Name of the result |
 |---|---|---|
-| store | delta, iceberg, files | `<case>@<store>` |
+| store | delta, iceberg, files; with `--containers` also postgres and aerospike | `<case>@<store>` |
 | memory | the case's lake on `mem://` (Delta and Iceberg) | `<case>@<store>~mem` |
 | S3 | the lake on `s3://` against an in-process S3 simulator (`lake-tck`), reached through the runtime's `lake.s3.*` options | `<case>@<store>~s3` |
+| PostgreSQL | `--containers`: the case's lake is a schema (`postgresql://host:port/lake/tck_<n>`) of one `postgres:17-alpine` container the kit starts and removes by its id; local storage and the Java loader only; every case but the two that name their stores equals its Delta case, the table dump being every row the live segments hold | `<case>@postgres` |
+| Aerospike | `--containers`: one `aerospike/aerospike-server:8.1.2.5` single-node container the kit starts and removes by its id; every case shares its namespace `test` (`aerospike://host:port/test`), which the runner empties with a durable truncate and a pause before each case; local storage and the Java loader only; every case but the two that name their stores | `<case>@aerospike` |
 | Python | the case's loads by the Python path ([the Python section of GUIDE.md](GUIDE.md#the-python-package-suci_lake)), Delta | `<case>@delta^python` |
 
 ## Run it
@@ -43,7 +45,7 @@ python3 tools/tck/tck.py --out r.jsonl --only load/two-dates --storages local --
 python3 tools/ci/check.py                                                    # the whole check, below
 ```
 
-`tck.py` options: `--only PREFIX`, `--stores a,b`, `--storages local,mem,s3`, `--loaders java,python`, `--classpath-file FILE` (run over another class path),
+`tck.py` options: `--only PREFIX`, `--stores a,b`, `--storages local,mem,s3`, `--loaders java,python`, `--containers` (the PostgreSQL and Aerospike rows; need docker), `--classpath-file FILE` (run over another class path),
 `--runner FILE` (another runner). The runner (`tools/tck/TckRunner.java`) uses only the loader's command-line entry points and the stores' readers. A result
 holds no time, id, path or size, so two runs compare byte for byte.
 
@@ -56,6 +58,11 @@ setting, loader flag, `.ready` key and `LK-` error code is used by some case; wh
 feature-identical; a declared gap in `tck/capabilities.yaml` is the only exception), the memory and S3 rows equal the local row's, the Python row equals the Java
 row (`tck/python-differences.txt` only shrinks), and the results over the product equal the stored reference results (`tck/results/reference-*.jsonl.gz`,
 the kit's results over the code before it was moved here; differences are listed with their reason in `tools/split/known-differences.txt`).
+
+The **containers part** (`python3 tools/ci/check.py --containers`, or `cd java && ./mvnw verify -Pcontainers`) runs the tests tagged `containers`: they start one
+PostgreSQL (`postgres:17-alpine`) and one Aerospike (`aerospike/aerospike-server:8.1.2.5`, Community Edition) per JVM through `DbContainers` (module `lake-tck`), each
+on a free host port. The default build selects no container test. The part never skips: without a usable Docker it **fails**, saying so. No test uses
+`disabledWithoutDocker`; a guard (`NoSilentDockerSkipTest`) keeps it so.
 
 ## For a backend author
 

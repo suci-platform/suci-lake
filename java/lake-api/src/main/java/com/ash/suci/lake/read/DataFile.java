@@ -20,7 +20,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * One data file. {@code rows}: {@code -1} when not stated; {@code deletes}: rows of it are deleted; {@code partition}: the file's constant
+ * One data file, or a database store's stored segment ({@link FileFormat#ROWS}). {@code rows}: {@code -1} when not stated; {@code deletes}: rows of it are deleted; {@code partition}: the file's constant
  * columns (logical names, values as text); {@code bounds}: per column (logical names), where the store states them; {@code exact}: every row
  * of the file is of the date it is listed under (false only for a foreign table's file that may hold rows of other dates: its rows are
  * checked, {@link LakeReader#foreign}).
@@ -29,7 +29,7 @@ public record DataFile(String path, long size, FileFormat format, long rows, boo
         Map<String, Bounds> bounds, boolean exact) {
 
     public DataFile {
-        partition = Map.copyOf(partition);
+        partition = java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(partition));      // a null value is a null partition (the file's rows are all null there)
         bounds = Map.copyOf(bounds);
     }
 

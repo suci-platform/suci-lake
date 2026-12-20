@@ -35,6 +35,8 @@ lake-memory com.ash.suci.lake:lake-delta
 lake-memory io.delta:delta-kernel-api
 lake-memory com.fasterxml.jackson.core:jackson-databind
 lake-memory org.slf4j:slf4j-api
+lake-rowstore com.ash.suci.lake:lake-api
+lake-rowstore com.fasterxml.jackson.core:jackson-databind
 lake-io com.ash.suci.lake:lake-api
 lake-io com.fasterxml.jackson.core:jackson-databind
 lake-io com.fasterxml.jackson.dataformat:jackson-dataformat-yaml
@@ -55,6 +57,8 @@ lake-load com.ash.suci.lake:lake-config
 lake-load com.ash.suci.lake:lake-contracts
 lake-load com.ash.suci.lake:lake-delta
 lake-load com.ash.suci.lake:lake-iceberg
+lake-load com.ash.suci.lake:lake-postgres
+lake-load com.ash.suci.lake:lake-aerospike
 lake-load io.delta:delta-kernel-api
 lake-load com.fasterxml.jackson.core:jackson-databind
 lake-load com.fasterxml.jackson.dataformat:jackson-dataformat-yaml
@@ -65,6 +69,7 @@ lake-tck com.fasterxml.jackson.core:jackson-databind
 lake-tck org.junit.jupiter:junit-jupiter-api
 lake-tck software.amazon.awssdk:s3
 lake-tck com.adobe.testing:s3mock                   (optional: test support only; the S3 simulator, decided at L9)
+lake-tck org.testcontainers:testcontainers          (optional: test support only; the PostgreSQL and Aerospike servers of the containers part, i11 S0)
 lake-config com.ash.suci.tools:tools-settings
 lake-delta com.ash.suci.tools:tools-net
 lake-iceberg com.ash.suci.tools:tools-net
@@ -81,3 +86,15 @@ lake-delta com.ash.suci.tools:tools-codec
 lake-load com.ash.suci.tools:tools-codec
 lake-load com.ash.suci.tools:tools-files
 lake-files com.ash.suci.tools:tools-files
+lake-aerospike com.aerospike:aerospike-client-jdk21
+lake-aerospike com.ash.suci.lake:lake-io
+lake-aerospike com.ash.suci.lake:lake-rowstore
+lake-aerospike com.ash.suci.tools:tools-net
+lake-aerospike com.ash.suci.tools:tools-settings
+lake-aerospike com.fasterxml.jackson.core:jackson-databind
+lake-postgres com.ash.suci.lake:lake-io
+lake-postgres com.ash.suci.lake:lake-rowstore
+lake-postgres com.ash.suci.tools:tools-net
+lake-postgres com.ash.suci.tools:tools-settings
+lake-postgres com.fasterxml.jackson.core:jackson-databind
+lake-postgres org.postgresql:postgresql

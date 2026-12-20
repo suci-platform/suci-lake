@@ -15,6 +15,9 @@
 | `lake-files` | `com.ash.suci.lake.files` (the plain-file store) | lake-io |
 | `lake-load` | `com.ash.suci.lake.load` (the loader, undo, retention, check), `com.ash.suci.lake.inbox` | lake-io, lake-config, lake-delta, lake-iceberg, lake-files, lake-contracts |
 | `lake-memory` | `com.ash.suci.lake.memory` (`.store`): the in-memory lake, `mem://` | lake-io, lake-config, lake-delta |
+| `lake-postgres` | `com.ash.suci.lake.postgres`: the PostgreSQL store (typed day-partitioned tables, COPY writer, the log in the database); needs the PostgreSQL driver | lake-io, lake-rowstore |
+| `lake-aerospike` | `com.ash.suci.lake.aerospike`: the Aerospike store (a record per row, the log in the namespace, batch writer); needs the Aerospike client; internal, no public package | lake-io, lake-rowstore |
+| `lake-rowstore` | `com.ash.suci.lake.rowstore`: the segment log the database stores share (versions, undo by load id, delete of dates, time travel, rewrite, sweep); internal | lake-api |
 | `lake-contracts` | `com.ash.suci.lake.contract` (`Contract`, `ContractChecker`) | Jackson YAML |
 | `lake-tck` | `com.ash.suci.lake.tck` (the S3 simulator, delta-rs runner, test roots) | test support only |
 | `lake-guards` | the guards | nothing |
@@ -22,5 +25,5 @@
 Third-party versions are pinned in `java/pom.xml` and exported to hosts by `lake-bom`; the product's own pins are the versions the build
 resolves. The enforcer refuses any host artifact and any Spring artifact outside test scope.
 
-Tests: four JVMs (`lake.test.forks`), each with its temp folder under the module's `target/tmp`. What the code still owes its first host, and
+Tests: four JVMs (`lake.test.forks`), each with its temp folder under the module's `target/tmp`. The third-party and host types the code still carries, and
 the guards that make that list only shrink: [SPLIT_EXEMPTIONS.md](SPLIT_EXEMPTIONS.md). Build, install and the IDE: [../docs/BUILD_AND_IDE.md](../docs/BUILD_AND_IDE.md).

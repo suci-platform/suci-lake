@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
 // Sūci Lake. Proprietary: see LICENSE.
 //
-// Lake in VS Code: File, Open Workspace from File. The tasks and launch configurations carry the SAME names as the JetBrains run
-// configurations in run-configs/ (the launcher standard: docs/plans/LAUNCHER_STANDARD.md in the Drishti repository). JDK 25: change the
+// Sūci Lake in VS Code: File, Open Workspace from File. The tasks and launch configurations carry the SAME names as the JetBrains run
+// configurations in run-configs/ (one name per launcher, in both IDEs). JDK 25: change the
 // Java path below (Windows: C:\\jdk-25). Build and run in the IDE: README.md#build-and-run-in-the-ide.
 {
   "folders": [{"name": "lake", "path": "."}],

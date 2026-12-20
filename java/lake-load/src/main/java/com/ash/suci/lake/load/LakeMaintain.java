@@ -51,8 +51,8 @@ import java.util.SortedMap;
  *   <li>{@code --compact} ({@code --target-file-mb}, 128): the small files of each business date merged (Delta: a date in two or more
  *       files under the target rewritten, OPTIMIZE; Iceberg: a date that drifted from its layout rewritten sorted; files: a date is always
  *       one file, nothing to do);</li>
- *   <li>{@code --checkpoint}: Delta: a checkpoint of the latest version; Iceberg: the manifests regrouped one per month; files: nothing
- *       to do (the day files are the current state, the log is read only for history);</li>
+ *   <li>{@code --checkpoint}: Delta: a checkpoint of the latest version; Iceberg: the manifests regrouped one per month; postgres: a checkpoint entry
+ *       of the table's log, from which a process reads the log; files: nothing to do (the day files are the current state, the log is read only for history);</li>
  *   <li>{@code --vacuum-hours H}: the files no version of the last H hours references are deleted, so time travel reaches back H hours
  *       (Delta: VACUUM; Iceberg: snapshots older than H expired, then orphan files; files: the log's content files of older versions). A
  *       file no commit names goes only when older than 72 hours too (it may belong to a load still running). {@code --floor-days D} raises
@@ -240,6 +240,9 @@ public final class LakeMaintain {
                         steps.relayoutWanted(), steps.relayoutForce(), dryRun));
                 case "iceberg" -> Map.of("dates", com.ash.suci.lake.iceberg.table.IcebergMaintenance.relayoutTable(runtime, root, domain, kind,
                         steps.fileRows(), steps.relayoutWanted(), steps.relayoutForce(), dryRun, spill));
+                case "postgres" -> Map.of("dates", com.ash.suci.lake.postgres.PgLakes.create().relayout(runtime, ref, steps.relayoutWanted(),
+                        steps.relayoutForce(), dryRun));
+                case "aerospike" -> Map.of("dates", com.ash.suci.lake.aerospike.AerospikeLakes.create().relayout(runtime, ref, steps.relayoutWanted(), steps.relayoutForce(), dryRun));
                 default -> Map.of("dates", com.ash.suci.lake.files.FilesStore.relayout(runtime, root, domain, kind, steps.relayoutWanted(),
                         steps.relayoutForce(), dryRun));
             });
@@ -252,6 +255,8 @@ public final class LakeMaintain {
             m.put("compact", switch (format) {
                 case "delta" -> Map.of("dates", DeltaUpkeep.compact(runtime, store, root, domain, kind, path, steps.targetFileMb() << 20, dryRun));
                 case "iceberg" -> iceberg.get("compact");
+                case "postgres" -> Map.of("dates", com.ash.suci.lake.postgres.PgLakes.create().compact(runtime, ref, steps.targetFileMb() << 20, dryRun));
+                case "aerospike" -> Map.of("dates", com.ash.suci.lake.aerospike.AerospikeLakes.create().compact(runtime, ref, steps.targetFileMb() << 20, dryRun));
                 default -> Map.of("dates", List.of(), "note", "a files table holds each date in one file");
             });
         }
@@ -259,6 +264,9 @@ public final class LakeMaintain {
             m.put("checkpoint", switch (format) {
                 case "delta" -> dryRun ? Map.of("version", "would be written") : Map.of("version", DeltaUpkeep.checkpoint(runtime, path));
                 case "iceberg" -> iceberg.get("checkpoint");
+                case "postgres" -> Map.of("version", dryRun ? "would be written"
+                        : (Object) com.ash.suci.lake.postgres.PgLakes.create().checkpoint(runtime, ref));
+                case "aerospike" -> Map.of("version", dryRun ? "would be written" : (Object) com.ash.suci.lake.aerospike.AerospikeLakes.create().checkpoint(runtime, ref));
                 default -> Map.of("note", "a files table's day files are its current state: nothing to replay");
             });
         }
@@ -267,6 +275,8 @@ public final class LakeMaintain {
             m.put("vacuum", switch (format) {
                 case "delta" -> DeltaUpkeep.vacuum(runtime, path, vacuum, at, dryRun);
                 case "iceberg" -> iceberg.get("vacuum");
+                case "postgres" -> com.ash.suci.lake.postgres.PgLakes.create().vacuum(runtime, ref, vacuum, dryRun);
+                case "aerospike" -> com.ash.suci.lake.aerospike.AerospikeLakes.create().vacuum(runtime, ref, vacuum, dryRun);
                 default -> com.ash.suci.lake.files.FilesStore.vacuum(runtime, root, domain, kind, vacuum, at, dryRun);
             });
         }

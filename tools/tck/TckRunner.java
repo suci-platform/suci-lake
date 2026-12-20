@@ -84,7 +84,7 @@ public final class TckRunner {
     /** The runtime the dumps read with: the process's, as a command line (the reference bridge drops it). */
     static final com.ash.suci.lake.memory.store.MemoryStorageProvider MEMORY = new com.ash.suci.lake.memory.store.MemoryStorageProvider();   // lake-only
     /** The runtime every step and dump uses: the process's options, and memory storage ({@code mem://}) for the cases' memory row. */   // lake-only
-    static final com.ash.suci.lake.LakeRuntime RT = com.ash.suci.lake.LakeRuntime.builder().options(com.ash.suci.lake.LakeOptions.fromProcess()).storage(MEMORY).build();   // lake-only
+    static final com.ash.suci.lake.LakeRuntime RT = com.ash.suci.lake.LakeRuntime.builder().options(com.ash.suci.lake.LakeOptions.fromProcess()).settings(k -> System.getProperty(k) != null ? System.getProperty(k) : System.getenv(k), () -> java.util.List.of()).storage(MEMORY).build();   // lake-only
 
     private static final ObjectMapper JSON = new ObjectMapper().configure(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS, true);
 
@@ -149,6 +149,7 @@ public final class TckRunner {
         if (summary != null) {
             if (Files.size(summary) > 0) {
                 JsonNode full = JSON.readTree(summary.toFile());
+                if (System.getProperty("tck.debug") != null && code != 0) { System.err.println("LOAD " + full.path("error").asText() + " | " + said.toString(StandardCharsets.UTF_8)); }   // lake-only
                 s.set("summary", stable(full));
                 if (step.path("error").asBoolean(false) && full.hasNonNull("error")) s.put("said", full.get("error").asText());   // lake-only: a case that asks for a failed load's reason
             }
@@ -162,6 +163,16 @@ public final class TckRunner {
         ArrayNode steps = r.putArray("steps");
         LABELS.clear();   // lake-only: a case's labels and held readers are its own
         HELD.clear();   // lake-only
+        ReadVerbs.resetStamps();   // lake-only: a case's stamps are its own (one Aerospike namespace serves every case)
+        String asRoot = System.getProperty("tck.as.root", "");   // lake-only: the Aerospike row: one namespace for every case, emptied (truncated) before each
+        if (!asRoot.isEmpty() && job.path("case").asText().contains("@aerospike")) {   // lake-only
+            try {   // lake-only
+                com.ash.suci.lake.aerospike.AerospikeLakes.create().dropLake(RT, asRoot);   // lake-only
+                Thread.sleep(1500);   // lake-only: a truncate takes effect at its server time; the next write must come after it
+            } catch (Exception e) {   // lake-only
+                throw new IllegalStateException("the Aerospike namespace could not be emptied: " + e.getMessage(), e);   // lake-only
+            }   // lake-only
+        }   // lake-only
         String mem = job.path("memory").asText("");   // lake-only: the case's memory store (the matrix's mem:// row)
         if (!mem.isEmpty()) MEMORY.stores().define(mem, 512L << 20, 1 << 20, "");   // lake-only
         try {
@@ -200,13 +211,14 @@ public final class TckRunner {
             }
             ObjectNode tables = r.putObject("tables");
             for (JsonNode d : job.path("dumps")) {
-                if (d.path("format").asText().equals("files")) { tables.set(d.path("name").asText(), JSON.valueToTree(files(d))); continue; }   // lake-only
+                if (d.path("format").asText().equals("files") || isDatabase(d.path("format").asText())) { tables.set(d.path("name").asText(), JSON.valueToTree(files(d))); continue; }   // lake-only
                 Map<String, Map<String, Object>> rows = d.path("format").asText().equals("delta") ? delta(d.path("path").asText())
                         : iceberg(d.path("root").asText(), d.path("domain").asText(), d.path("table").asText());
                 tables.set(d.path("name").asText(), JSON.valueToTree(rows));
             }
             r.put("status", "ok");
         } catch (Throwable e) {
+            if (System.getProperty("tck.debug") != null) { System.err.println("CASE " + job.path("case").asText() + ": " + e); e.printStackTrace(); }   // lake-only
             r.put("status", "error").put("error", e.getClass().getSimpleName());
         } finally {
             if (!mem.isEmpty()) MEMORY.stores().remove(mem);   // lake-only
@@ -438,8 +450,8 @@ public final class TckRunner {
     static String rawDigest(String format, String root, String domain, String table, String from) throws java.io.IOException {   // lake-only
         Map<String, Map<String, Object>> rows;   // lake-only
         try {   // lake-only
-            if (format.equals("files")) {   // lake-only
-                ObjectNode d = JSON.createObjectNode().put("root", root).put("domain", domain).put("table", table);   // lake-only
+            if (format.equals("files") || isDatabase(format)) {   // lake-only
+                ObjectNode d = JSON.createObjectNode().put("format", format).put("root", root).put("domain", domain).put("table", table);   // lake-only
                 rows = files(d);   // lake-only
             } else if (format.equals("delta")) {   // lake-only
                 rows = delta(root + "/" + domain + "/" + table);   // lake-only
@@ -568,11 +580,20 @@ public final class TckRunner {
                 + " read-less=" + (s.rowsRead() < whole.rowsRead()) + " whole-skips=" + whole.filesSkipped();   // lake-only
     }   // lake-only
 
+    /** Whether {@code format} is a database lake (its tables are rows in a server, dumped through its store with every copy). */   // lake-only
+    static boolean isDatabase(String format) {   // lake-only
+        return format.equals("postgres") || format.equals("aerospike");   // lake-only
+    }   // lake-only
+
     /** A files table's rows through the files store. */   // lake-only
     static Map<String, Map<String, Object>> files(JsonNode d) throws Exception {   // lake-only
         Map<String, Map<String, Object>> out = new TreeMap<>();   // lake-only
         var t = new com.ash.suci.lake.spi.TableRef(d.path("root").asText(), d.path("domain").asText(), d.path("table").asText());   // lake-only
-        try (var rows = com.ash.suci.lake.load.Stores.builtIn("files").scan(RT, t, com.ash.suci.lake.spi.ScanRequest.all())) {   // lake-only
+        String fmt = d.path("format").asText();   // lake-only
+        if (isDatabase(fmt) && !com.ash.suci.lake.load.Stores.builtIn(fmt).exists(RT, t)) return out;   // lake-only: a load that wrote nothing left no table (a Delta dump of none is empty)
+        try (var rows = fmt.equals("postgres") ? com.ash.suci.lake.postgres.PgLakes.create().copies(RT, t)   // every copy, as a Delta table holds them
+                : fmt.equals("aerospike") ? com.ash.suci.lake.aerospike.AerospikeLakes.create().copies(RT, t)   // lake-only
+                : com.ash.suci.lake.load.Stores.builtIn(d.path("format").asText()).scan(RT, t, com.ash.suci.lake.spi.ScanRequest.all())) {   // lake-only
             rows.forEachRemaining(r -> {   // lake-only
                 Map<String, Object> row = new TreeMap<>(r.asMap());   // lake-only
                 row.put("business_date", row.get("business_date").toString());   // lake-only
@@ -612,6 +633,10 @@ public final class TckRunner {
  */   // lake-only
 final class ReadVerbs {   // lake-only
     private static final Map<String, Map<LocalDate, String>> STAMPS = new java.util.HashMap<>();   // lake-only
+
+    static void resetStamps() {   // lake-only
+        STAMPS.clear();   // lake-only
+    }   // lake-only
 
     static String run(com.ash.suci.lake.spi.TableStore store, String[] a) throws java.io.IOException {   // lake-only
         List<String> args = List.of(a).subList(5, a.length);   // lake-only
@@ -963,7 +988,7 @@ final class ReadVerbs {   // lake-only
 
     static String identity(com.ash.suci.lake.spi.TableStore store, String[] a, com.ash.suci.lake.read.LakeReader lake) throws java.io.IOException {   // lake-only
         var one = lake.table(a[4]).identity();   // lake-only
-        var other = com.ash.suci.lake.LakeRuntime.builder().options(com.ash.suci.lake.LakeOptions.fromProcess()).storage(TckRunner.MEMORY).build();   // lake-only
+        var other = com.ash.suci.lake.LakeRuntime.builder().options(com.ash.suci.lake.LakeOptions.fromProcess()).settings(k -> System.getProperty(k) != null ? System.getProperty(k) : System.getenv(k), () -> java.util.List.of()).storage(TckRunner.MEMORY).build();   // lake-only
         try (var again = store.open(other, com.ash.suci.lake.read.LakeAddress.of(a[2], a[3]))) {   // lake-only
             var two = again.table(a[4]).identity();   // lake-only
             String differs = a.length > 5 ? " differs-from-" + a[5] + "=" + !lake.table(a[5]).identity().text().equals(one.text()) : "";   // lake-only
@@ -980,10 +1005,61 @@ final class ReadVerbs {   // lake-only
         return "same=" + (before.equals(after) && after.equals(again));   // lake-only
     }   // lake-only
 
+    /** The database's form of {@link #problems}: the date's partition detached from the table (its rows are away), read, attached again. */   // lake-only
+    static String postgresProblems(com.ash.suci.lake.read.LakeReader lake, com.ash.suci.lake.read.TableSnapshot s, String path, LocalDate d) throws java.io.IOException {   // lake-only
+        String[] where = path.substring("postgres://".length()).split("#")[0].split("/");   // lake-only: schema/relation
+        String parent = "\"" + where[0] + "\".\"" + where[1] + "\"";   // lake-only
+        String part = "\"" + where[0] + "\".\"" + where[1] + "_p" + d.toString().replace("-", "") + "\"";   // lake-only
+        String url = System.getProperty("tck.pg.url");   // lake-only
+        try (java.sql.Connection c = java.sql.DriverManager.getConnection(url, "lake", System.getenv("LAKE_TCK_PG_PASSWORD")); java.sql.Statement st = c.createStatement()) {   // lake-only
+            st.execute("ALTER TABLE " + parent + " DETACH PARTITION " + part);   // lake-only
+            String failed;   // lake-only
+            try {   // lake-only
+                s.ids(d);   // lake-only
+                failed = "read";   // lake-only
+            } catch (RuntimeException e) {   // lake-only
+                failed = "failed " + String.valueOf(e.getMessage()).split(" ")[0];   // lake-only
+            }   // lake-only
+            boolean listed = !lake.problems().isEmpty() && lake.problems().all().get(0).where().equals(d.toString());   // lake-only
+            st.execute("ALTER TABLE " + parent + " ATTACH PARTITION " + part + " FOR VALUES IN ('" + d + "')");   // lake-only
+            s.ids(d);   // lake-only
+            return failed + " listed=" + listed + " cleared=" + lake.problems().isEmpty();   // lake-only
+        } catch (java.sql.SQLException e) {   // lake-only
+            throw new java.io.IOException(e);   // lake-only
+        }   // lake-only
+    }   // lake-only
+
+    /** The Aerospike lake's form of {@link #problems}: the date's first segment's directory record is away (its ids are lost), read, written back. */   // lake-only
+    static String aerospikeProblems(com.ash.suci.lake.read.LakeReader lake, com.ash.suci.lake.read.TableSnapshot s, String path, LocalDate d) throws java.io.IOException {   // lake-only
+        String[] where = path.substring("aerospike://".length()).split("#");   // lake-only: namespace/set, segment
+        String ns = where[0].substring(0, where[0].indexOf('/'));   // lake-only
+        String set = where[0].substring(where[0].indexOf('/') + 1);   // lake-only
+        com.aerospike.client.Key key = new com.aerospike.client.Key(ns, set, where[1] + "|#0");   // lake-only
+        String[] host = System.getProperty("tck.as.host").split(":");   // lake-only
+        try (var c = new com.aerospike.client.AerospikeClient(host[0], Integer.parseInt(host[1]))) {   // lake-only
+            com.aerospike.client.Record saved = c.get(null, key);   // lake-only
+            c.delete(null, key);   // lake-only
+            String failed;   // lake-only
+            try {   // lake-only
+                s.ids(d);   // lake-only
+                failed = "read";   // lake-only
+            } catch (RuntimeException e) {   // lake-only
+                failed = "failed " + String.valueOf(e.getMessage()).split(" ")[0];   // lake-only
+            }   // lake-only
+            boolean listed = !lake.problems().isEmpty() && lake.problems().all().get(0).where().equals(d.toString());   // lake-only
+            c.put(null, key, new com.aerospike.client.Bin("first", saved.getLong("first")), new com.aerospike.client.Bin("ids", saved.getList("ids")));   // lake-only
+            s.ids(d);   // lake-only
+            return failed + " listed=" + listed + " cleared=" + lake.problems().isEmpty();   // lake-only
+        }   // lake-only
+    }   // lake-only
+
     /** A date's first data file moved away: the read fails with its reason and is listed; moved back: the problem is cleared. */   // lake-only
     static String problems(com.ash.suci.lake.read.LakeReader lake, String table, LocalDate d) throws java.io.IOException {   // lake-only
         var s = snap(lake, table);   // lake-only
-        var file = s.day(d).orElseThrow().files().get(0).local().orElseThrow();   // lake-only
+        var first = s.day(d).orElseThrow().files().get(0);   // lake-only
+        if (first.local().isEmpty() && first.path().startsWith("postgres://")) return postgresProblems(lake, s, first.path(), d);   // lake-only: a database lake's "file moved away" is its day partition detached
+        if (first.local().isEmpty() && first.path().startsWith("aerospike://")) return aerospikeProblems(lake, s, first.path(), d);   // lake-only: the segment's directory record removed
+        var file = first.local().orElseThrow();   // lake-only
         Path aside = file.resolveSibling(file.getFileName() + ".aside");   // lake-only
         Files.move(file, aside);   // lake-only
         String failed;   // lake-only

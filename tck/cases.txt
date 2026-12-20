@@ -25,6 +25,7 @@ load/loader-rows-stored-vectors
 load/new-promoted-column
 load/overwrite-partitions
 load/rerun-replaces-the-date
+load/database-block-login-only
 load/two-dates
 load/vector-nulls-and-text
 maintain/compact-checkpoint-vacuum
@@ -54,12 +55,14 @@ read/keep-prunes-files
 read/mapped-equals-heap
 read/newest-wins-long-load-ids
 read/newest-wins-same-millisecond
+read/null-partition-value
 read/numbers-texts-nulls
 read/of-ids-in-one-file
 read/partition-column-filled
 read/problem-recorded-and-cleared
 read/purge-then-read
 read/reachable-and-missing
+read/repeated-id-newest-load-wins
 read/same-after-reopen-differs-per-table
 read/scan-skips-files
 read/tables-and-new-tables

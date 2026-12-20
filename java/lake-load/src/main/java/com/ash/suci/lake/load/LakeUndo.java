@@ -145,6 +145,18 @@ public final class LakeUndo {
 
     private static List<Tagged> undoTagged(com.ash.suci.lake.LakeRuntime runtime, String root, String id, List<String> only, boolean dryRun) throws IOException {
         List<Tagged> out = new ArrayList<>();
+        if (com.ash.suci.lake.postgres.PgLakes.isRoot(root)) {                // a database lake: its tables, through the store
+            for (String name : com.ash.suci.lake.postgres.PgLakes.create().tables(runtime, root)) {
+                undoByStore(runtime, root, name, com.ash.suci.lake.postgres.PostgresStore.FORMAT, id, only, dryRun, out);
+            }
+            return out;
+        }
+        if (com.ash.suci.lake.aerospike.AerospikeLakes.isRoot(root)) {                // an Aerospike lake: its tables, through the store
+            for (String name : com.ash.suci.lake.aerospike.AerospikeLakes.create().tables(runtime, root)) {
+                undoByStore(runtime, root, name, com.ash.suci.lake.aerospike.AerospikeStore.FORMAT, id, only, dryRun, out);
+            }
+            return out;
+        }
         for (String name : deltaTables(runtime, root)) {
             if (!only.isEmpty() && !only.contains(name)) {
                 continue;

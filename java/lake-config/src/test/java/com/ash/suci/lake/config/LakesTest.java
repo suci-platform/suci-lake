@@ -122,13 +122,36 @@ class LakesTest {
         assertRefused("lake: main\nroot: /x\ntables:\n  t.k:\n    partition-by: [A, B, C, D, E]\n", "at most 4");
         assertRefused("lake: main\nroot: /x\ntables:\n  t.k:\n    load-mode: upsert\n", "load-mode upsert");
         assertRefused("lake: main\nroot: /x\ntables:\n  t.k:\n    colour: red\n", "unknown key tables.t.k.colour");
-        assertRefused("lake: main\nformat: parquet\nroot: /x\n", "delta or iceberg");
+        assertRefused("lake: main\nformat: parquet\nroot: /x\n", "delta, iceberg, postgres or aerospike");
         assertRefused("lake: main\nroot: s3://b\nstorage:\n  secret-key: abc\n", "a secret is never written");
         assertRefused("lake: other\nroot: /x\n", "differs from the file's name");
         assertRefused("lake: main\nroot: mem://feeds\n", "memory.max-mb");
         assertRefused("lake: main\nroot: s3://${NOT_SET}/x\n", "NOT_SET is not set");
         assertRefused("lake: main\nroot: /x\ntables:\n  nodot: {}\n", "<domain>.<kind>");
         assertRefused("lake: main\nroot: ${drishti.data.dir:./data}/delta\n", "Sūci Lake's ${lake.data.dir}");   // a host's name: refused
+    }
+
+    @Test
+    void managedIsAKnownKeyDefaultingToTrue() throws Exception {
+        assertEquals(true, Lakes.parse("lake: main\nroot: /x\n", "main", ENV).managed());
+        assertEquals(true, Lakes.parse("lake: main\nmanaged: true\nroot: /x\n", "main", ENV).managed());
+        Lake open = Lakes.parse("lake: main\nmanaged: false\nroot: /x\n", "main", ENV);
+        assertEquals(false, open.managed());
+        assertEquals(false, open.describe().get("managed"));
+        assertEquals(false, Lakes.parse("lake: main\nmanaged: \"false\"\nroot: /x\n", "main", ENV).managed());
+        assertRefused("lake: main\nmanaged: false\n", "an unmanaged lake");
+        assertEquals("${AK}", Lakes.parse("lake: main\nmanaged: false\nroot: /x\nstorage:\n  access-key: ${AK}\n", "main", k -> "v").storageRefs().get("access-key"));
+        assertRefused("lake: main\nmanaged: maybe\nroot: /x\n", "managed: is true or false");
+        assertRefused("lake: main\nmanaged: 3\nroot: /x\n", "managed: is true or false");
+        java.nio.file.Path f = java.nio.file.Files.createTempFile(java.nio.file.Path.of(System.getProperty("java.io.tmpdir")), "main", ".yaml");
+        try {
+            java.nio.file.Files.writeString(f, "lake: x\nmanaged: false\n");
+            assertEquals(false, Lakes.managedOf(f));
+            java.nio.file.Files.writeString(f, "lake: x\n");
+            assertEquals(true, Lakes.managedOf(f));
+        } finally {
+            java.nio.file.Files.deleteIfExists(f);
+        }
     }
 
     private static void assertRefused(String yaml, String words) {

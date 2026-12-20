@@ -33,7 +33,7 @@ class NamesNoHostTest {
     /** The count when the code moved (L3, 2026-11-21); SPLIT_EXEMPTIONS.md may record less, never more. */
     private static final int HOST_WORD_FILES_AT_MOVE = 79;
 
-    private static final Pattern HOST_PACKAGE = Pattern.compile("com\\.ash\\.drishti\\b");
+    private static final Pattern HOST_PACKAGE = Pattern.compile("com\\.ash\\.drishti\\w*\\b");
     private static final Pattern HOST_WORD = Pattern.compile(
             "DRS-\\d|\\bdrishti\\.[a-z]|DRISHTI_|(?i:\\b(endur|calypso|murex|swapone)\\b)|Drishti(?! Lake)");
 

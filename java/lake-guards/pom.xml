@@ -19,7 +19,7 @@
   <parent>
     <groupId>com.ash.suci.lake</groupId>
     <artifactId>lake-parent</artifactId>
-    <version>0.1.0</version>
+    <version>0.2.0</version>
   </parent>
   <artifactId>lake-guards</artifactId>
   <name>Sūci Lake: the repository's guards (names no host, exemptions only shrink, header, file cap, API surface)</name>
@@ -37,6 +37,7 @@
     <dependency><groupId>com.ash.suci.lake</groupId><artifactId>lake-contracts</artifactId><scope>test</scope></dependency>
     <dependency><groupId>com.ash.suci.lake</groupId><artifactId>lake-load</artifactId><scope>test</scope></dependency>
     <dependency><groupId>com.ash.suci.lake</groupId><artifactId>lake-memory</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>com.ash.suci.lake</groupId><artifactId>lake-postgres</artifactId><scope>test</scope></dependency>
   </dependencies>
 
   <build>

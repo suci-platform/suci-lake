@@ -23,7 +23,7 @@ KEYS = {
     "source": {"files", "recursive", "storage-options", "format", "id", "date", "as-of", "date-from", "promote", "vectors", "vector", "flatten",
                "partition-by", "pack", "connector", "latest-by", "dataset", "archive"},
     "source.archive": {"max-mb", "max-ratio", "max-members", "validate"},
-    "target": {"format", "path", "lake", "domain", "kind", "table", "storage-options", "mode", "properties", "iceberg", "layout", "batch-id",
+    "target": {"format", "path", "lake", "domain", "kind", "table", "storage-options", "mode", "properties", "iceberg", "database", "layout", "batch-id",
                "default-mode", "contract"},
     "target.layout": {"sort-by", "file-size-mb", "row-group-mb", "compression", "vector-compression", "byte-stream-split", "shard-aligned",
                       "vector-type"},
@@ -213,6 +213,12 @@ def of(tree: dict) -> LoadConfig:
             _agree(e, "path", path, e["location"])
         if e.get("properties") or (e.get("maintenance") or {}).get("checkpoint-interval"):
             raise ConfigError(f"target.lake {lake}: table {e['name']} sets table properties; {JAVA}")
+    if fmt == "postgres":
+        raise ConfigError("target.format postgres: a PostgreSQL lake is written by the Java loader only (its connection, transactions and "
+                          f"segment log are the store's); the Python path writes Delta tables; {JAVA}")
+    if fmt == "aerospike":
+        raise ConfigError("target.format aerospike: an Aerospike lake is written by the Java loader only (its client, batches and "
+                          f"segment log are the store's); the Python path writes Delta tables; {JAVA}")
     if fmt != "delta":
         raise ConfigError(f"target.format {fmt}: the Python path writes Delta tables; {JAVA}")
     if e is None and path is None:

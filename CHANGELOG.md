@@ -3,6 +3,22 @@
 
 Entries are written per release; unreleased work is listed first.
 
+## 0.2.0 (2026-12-19)
+
+Ported from Drishti Lake 0.10.0 (was 0.9.4, so 0.9.5, 0.9.6 and 0.10.0), through the Sūci rename (com.ash.suci.lake, suci_lake);
+builds on Sūci Tools 0.2.0.
+- PostgreSQL and Aerospike stores (modules lake-rowstore, lake-postgres, lake-aerospike): target.format postgres | aerospike through
+  the one loader; SqlRelation and PostgresDatabase are the public face for a host.
+- managed: true|false lake key; loads refuse an unmanaged lake.
+- Behaviour change: an inbox file that names no lake goes to its kind's single connector's lake.
+- Python: contract schema read through importlib.resources; postgres refused by the Python loader.
+- Parity kit: three new cases; postgres and aerospike rows with tck.py --containers. Reference results unchanged.
+- Aerospike is ported as upstream has it; the Aerospike client (and with it gnu-crypto, labelled GPL in its pom) stays out of
+  Sūci Server, which excludes it from its build and refuses an aerospike lake in its configuration.
+- A postgres lake in a bank deployment sets `database.tls.enabled: true` (docs/GUIDE.md); a plain connection is accepted otherwise.
+- The guards and the enforcer's ban list also catch Drishti's newer package and group prefix (since its i10 release); new messages say
+  "this library" or "this product", never a host's name.
+
 ## 0.1.0 (2026-12-18): seeded from Drishti Lake 0.9.4
 
 - Copied from Drishti Lake 0.9.4 (`main`) and renamed for Sūci: packages `com.ash.lake` → `com.ash.suci.lake`, Maven group

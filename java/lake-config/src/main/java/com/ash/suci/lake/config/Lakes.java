@@ -37,7 +37,7 @@ import java.util.stream.Stream;
 
 /**
  * Every lake a server or a tool knows, read from the lake folder ({@code config/lakes/*.yaml}; {@link #dir(com.ash.suci.lake.LakeRuntime)} says where) and checked as
- * a whole: an unknown key, a format that is not delta or iceberg, a partition column after {@code business_date} beyond the fourth or
+ * a whole: an unknown key, a format that is not delta, iceberg or postgres, a partition column after {@code business_date} beyond the fourth or
  * {@code business_date} itself, a load mode that is not replace or append, a secret written as a value rather than {@code ${ENV}}, a
  * file whose {@code lake:} differs from its name: each refuses the file with the key named. Environment references
  * ({@code ${NAME}}, {@code ${NAME:default}}, {@code ${NAME:-default}}) are resolved as the file is read.
@@ -68,7 +68,11 @@ public final class Lakes {
     public static final String LAKES_PARENT = "${lake.data.dir:./data}/delta";
     private static final Set<String> SECRETS = Set.of("access-key", "secret-key", "session-token", "credential", "token", "password",
             "client-secret", "s3.access-key", "s3.secret-key", "s3.session-token");
-    private static final Set<String> TOP = Set.of("lake", "format", "root", "storage", "catalog", "defaults", "tables", "memory", "description");
+    private static final Set<String> TOP = Set.of("lake", "format", "root", "storage", "catalog", "defaults", "tables", "memory", "description", "managed", "database");
+    /** The keys of a postgres lake's {@code database:} block ({@code tls.*} and {@code pool.*} are checked by their prefixes). */
+    private static final Set<String> DATABASE = Set.of("url", "user", "schema", "password", "password-env");
+    /** The keys of an aerospike lake's {@code database:} block ({@code tls.*} is checked by its prefix). */
+    private static final Set<String> AEROSPIKE = Set.of("hosts", "namespace", "user", "password", "password-env", "tls-name", "auth-mode", "max-row-bytes", "read-timeout-ms", "write-timeout-ms", "batch-timeout-ms", "accept-ap-risk");
     static final Set<String> TABLE = Set.of("kind", "path", "format", "partition-by", "promote", "vectors", "flatten", "id", "date", "latest-by",
             "load-mode", "sort-by", "file-rows", "row-group-rows", "file-size-mb", "row-group-mb", "compression", "vector-compression",
             "retention", "maintenance", "time-travel", "properties", "uri", "contract");
@@ -416,6 +420,7 @@ public final class Lakes {
         if (expected != null && !expected.equals(name)) {
             throw new IllegalArgumentException(where + ": lake: " + name + " differs from the file's name " + expected + ".yaml");
         }
+        boolean managed = managed(where, root);
         String format = format(where, "format", v.text(root, "format", "delta"));
         String rootPath = v.text(root, "root", "");
         Map<String, String> storage = v.map(root.path("storage"), "storage");
@@ -431,6 +436,7 @@ public final class Lakes {
                 storage.put(k.substring("storage.".length()), val);
             }
         });
+        Map<String, String> database = database(where, v, root.path("database"), format, namedDatabase(named, name));
         Map<String, String> catalog = new LinkedHashMap<>();
         JsonNode cat = root.path("catalog");
         if (cat.isTextual()) {
@@ -445,6 +451,16 @@ public final class Lakes {
         }
         if (format.equals("delta") && !ctype.equals("none")) {
             throw new IllegalArgumentException(where + ": catalog: is Iceberg's; a Delta lake's tables are paths under its root");
+        }
+        if (!managed && rootPath.isBlank()) {
+            throw new IllegalArgumentException(where + ": root: an unmanaged lake (managed: false) names the folder or bucket it is; it has no default");
+        }
+        if (format.equals("postgres") || format.equals("aerospike")) {
+            if (!rootPath.isBlank() || !storage.isEmpty() || !ctype.equals("none")) {
+                throw new IllegalArgumentException(where + ": " + (format.equals("postgres") ? "a postgres lake is its database: url and schema" : "an aerospike lake is its cluster: hosts and namespace")
+                        + " under database: (no root, storage or catalog)");
+            }
+            rootPath = format.equals("postgres") ? postgresRoot(database) : aerospikeRoot(database);
         }
         if (rootPath.isBlank() && !Set.of("rest", "glue", "s3tables").contains(ctype)) {      // a catalog says where its tables are
             rootPath = v.resolve("root", defaultRoot(name, format));     // no root: the lake's own folder, <data>/delta/<lake> (<data>/iceberg/<lake>)
@@ -469,7 +485,102 @@ public final class Lakes {
             var e = it.next();
             tables.put(e.getKey(), table(v.anchored("lake.root", rootPath), where, format, e.getKey(), e.getValue(), defaults));
         }
-        return new Lake(name, format, rootPath, storage, catalog, memory, tables, file);
+        return new Lake(name, format, rootPath, storage, catalog, memory, tables, file, storageRefs(root.path("storage")), managed, v.text(root, "description", ""), database);
+    }
+
+    /** The {@code [lake.<name>]} settings' {@code database.<key>}: a site moves one lake's database by name. */
+    private static Map<String, String> namedDatabase(NamedLakeSettings named, String name) {
+        Map<String, String> out = new LinkedHashMap<>();
+        named.section(name).forEach((k, val) -> {
+            if (k.startsWith("database.") && k.length() > "database.".length()) {
+                out.put(k.substring("database.".length()), val);
+            }
+        });
+        return out;
+    }
+
+    /** A postgres lake's {@code database:} block, checked; an empty one for any other format (which may not have one). */
+    private static Map<String, String> database(String where, Values v, JsonNode raw, String format, Map<String, String> named) {
+        Map<String, String> db = v.map(raw, "database");
+        if (format.equals("postgres") || format.equals("aerospike")) {
+            secrets(where, "database", raw, db);               // a literal password in the file is refused; a settings file's named value is the site's own
+        }
+        db.putAll(named);
+        if (!format.equals("postgres") && !format.equals("aerospike")) {
+            if (!db.isEmpty()) {
+                throw new IllegalArgumentException(where + ": database: is for a postgres or an aerospike lake (format: postgres, format: aerospike) only");
+            }
+            return db;
+        }
+        if (format.equals("aerospike")) {
+            return aerospikeDatabase(where, db);
+        }
+        for (String k : db.keySet()) {
+            if (!DATABASE.contains(k) && !k.startsWith("tls.") && !k.startsWith("pool.")) {
+                throw new IllegalArgumentException(where + ": unknown key database." + k + " (allowed: " + new java.util.TreeSet<>(DATABASE) + ", tls.*, pool.*)");
+            }
+        }
+        String url = db.getOrDefault("url", "");
+        if (url.toLowerCase(java.util.Locale.ROOT).matches("(?s).*[?&;]password=.*") || url.replaceFirst("^jdbc:postgresql://", "").split("[/?]", 2)[0].contains("@")) {
+            throw new IllegalArgumentException(where + ": database.url holds a password: a secret is never written in a url; give password-env or password: ${VARIABLE}");
+        }
+        if (!url.startsWith("jdbc:postgresql://")) {
+            throw new IllegalArgumentException(where + ": database.url: a jdbc:postgresql://host:port/database url (got " + (url.isEmpty() ? "nothing" : url) + ")");
+        }
+        String schema = db.getOrDefault("schema", "");
+        if (schema.isBlank()) {
+            throw new IllegalArgumentException(where + ": database.schema: name the schema that holds the lake's tables (it is never guessed)");
+        }
+        if (!schema.matches("[a-z_][a-z0-9_]{0,62}")) {
+            throw new IllegalArgumentException(where + ": database.schema " + schema + ": lower-case letters, digits and underscores, from a letter or underscore");
+        }
+        if (db.containsKey("password") && db.containsKey("password-env")) {
+            throw new IllegalArgumentException(where + ": database: give password-env or password, not both");
+        }
+        return db;
+    }
+
+    /** An aerospike lake's {@code database:} block, checked: its hosts and namespace are never guessed, a password is never a literal. */
+    private static Map<String, String> aerospikeDatabase(String where, Map<String, String> db) {
+        for (String k : db.keySet()) {
+            if (!AEROSPIKE.contains(k) && !k.startsWith("tls.")) {
+                throw new IllegalArgumentException(where + ": unknown key database." + k + " (allowed: " + new java.util.TreeSet<>(AEROSPIKE) + ", tls.*)");
+            }
+        }
+        if (db.getOrDefault("hosts", "").isBlank()) {
+            throw new IllegalArgumentException(where + ": database.hosts: name the seed hosts of the Aerospike cluster, host:port[,host:port...] (it is never guessed)");
+        }
+        String ns = db.getOrDefault("namespace", "");
+        if (ns.isBlank()) {
+            throw new IllegalArgumentException(where + ": database.namespace: name the namespace that holds the lake's sets (it is never guessed)");
+        }
+        if (!ns.matches("[A-Za-z0-9_-]{1,31}")) {
+            throw new IllegalArgumentException(where + ": database.namespace " + ns + ": letters, digits, hyphens and underscores, up to 31 characters");
+        }
+        if (db.containsKey("password") && db.containsKey("password-env")) {
+            throw new IllegalArgumentException(where + ": database: give password-env or password, not both");
+        }
+        String risk = db.getOrDefault("accept-ap-risk", "").strip();
+        if (!risk.isEmpty() && !risk.equals("true") && !risk.equals("false")) {
+            throw new IllegalArgumentException(where + ": database.accept-ap-risk: true or false, not " + risk);
+        }
+        return db;
+    }
+
+    /** An aerospike lake's root, the place its tables are named from: {@code aerospike://host:port/namespace} (the first seed host; no secret). */
+    static String aerospikeRoot(Map<String, String> database) {
+        String first = database.get("hosts").split(",")[0].strip();
+        String[] part = first.split(":");
+        String host = part[0];
+        String port = part.length == 3 ? part[2] : part.length == 2 ? part[1] : "3000";
+        return "aerospike://" + host + ":" + port + "/" + database.get("namespace");
+    }
+
+    /** A postgres lake's root, the place its tables are named from: {@code postgresql://host:port/database/schema} (no secret, no query). */
+    static String postgresRoot(Map<String, String> database) {
+        String u = database.get("url").substring("jdbc:".length());
+        int q = u.indexOf('?');
+        return (q < 0 ? u : u.substring(0, q)).replaceAll("/+$", "") + "/" + database.get("schema");
     }
 
     /** One table's entry over the lake's defaults. */
@@ -557,6 +668,41 @@ public final class Lakes {
                 uri, v.text(t.path("contract"), null));
     }
 
+    /** {@code managed:} of a lake document: true when absent; only true or false (or those words in text) is accepted. */
+    static boolean managed(String where, JsonNode root) {
+        JsonNode m = root.path("managed");
+        if (m.isMissingNode() || m.isNull()) {
+            return true;
+        }
+        if (m.isBoolean()) {
+            return m.asBoolean();
+        }
+        if (m.isTextual() && (m.asText().equalsIgnoreCase("true") || m.asText().equalsIgnoreCase("false"))) {
+            return Boolean.parseBoolean(m.asText());
+        }
+        throw new IllegalArgumentException(where + ": managed: is true or false (default true; false is a lake this library does not write to)");
+    }
+
+    /** The {@code managed:} flag of a lake file, without reading the rest of it (a file that is not a mapping is managed). */
+    public static boolean managedOf(Path file) {
+        try {
+            JsonNode n = new YAMLMapper().readTree(Files.readString(file));
+            return n == null || !n.isObject() || managed(file.toString(), n);
+        } catch (IOException e) {
+            throw new IllegalArgumentException(file + ": not readable YAML: " + e.getMessage(), e);
+        }
+    }
+
+    private static Map<String, String> storageRefs(JsonNode storage) {
+        Map<String, String> out = new LinkedHashMap<>();
+        storage.fields().forEachRemaining(e -> {
+            if (!e.getValue().isContainerNode() && !e.getValue().isNull()) {
+                out.put(e.getKey(), e.getValue().asText());
+            }
+        });
+        return out;
+    }
+
     /** Every lake by name. */
     public Map<String, Lake> all() {
         return lakes;
@@ -593,8 +739,8 @@ public final class Lakes {
 
     private static String format(String where, String key, String f) {
         String x = f == null ? "delta" : f.toLowerCase(Locale.ROOT);
-        if (!x.equals("delta") && !x.equals("iceberg")) {
-            throw new IllegalArgumentException(where + ": " + key + " " + f + ": delta or iceberg");
+        if (!x.equals("delta") && !x.equals("iceberg") && !x.equals("postgres") && !x.equals("aerospike")) {
+            throw new IllegalArgumentException(where + ": " + key + " " + f + ": delta, iceberg, postgres or aerospike");
         }
         return x;
     }

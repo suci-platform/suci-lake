@@ -19,12 +19,12 @@
   <parent>
     <groupId>com.ash.suci.lake</groupId>
     <artifactId>lake-bom</artifactId>
-    <version>0.1.0</version>
+    <version>0.2.0</version>
     <relativePath>lake-bom/pom.xml</relativePath>
   </parent>
   <groupId>com.ash.suci.lake</groupId>
   <artifactId>lake-parent</artifactId>
-  <version>0.1.0</version>
+  <version>0.2.0</version>
   <packaging>pom</packaging>
   <name>Sūci Lake (reactor)</name>
 
@@ -38,6 +38,9 @@
     <module>lake-iceberg</module>
     <module>lake-files</module>
     <module>lake-memory</module>
+    <module>lake-rowstore</module>
+    <module>lake-postgres</module>
+    <module>lake-aerospike</module>
     <module>lake-load</module>
     <module>lake-tck</module>
     <module>lake-guards</module>
@@ -46,10 +49,14 @@
   <properties>
     <maven.compiler.release>25</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <project.build.outputTimestamp>2026-12-18T19:40:14Z</project.build.outputTimestamp>
+    <project.build.outputTimestamp>2026-12-19T12:00:00Z</project.build.outputTimestamp>
     <!-- the third-party versions are lake-bom's (the parent) -->
     <s3mock.version>4.12.4</s3mock.version>
+    <testcontainers.version>2.0.5</testcontainers.version>
     <lake.test.forks>4</lake.test.forks>
+    <!-- the default run selects no container test (not selected is not skipped); -Pcontainers selects only them (Q6) -->
+    <lake.test.excluded>containers</lake.test.excluded>
+    <lake.test.groups></lake.test.groups>
     <argLine></argLine>
   </properties>
 
@@ -99,6 +106,19 @@
     <dependency><groupId>org.assertj</groupId><artifactId>assertj-core</artifactId><scope>test</scope></dependency>
   </dependencies>
 
+  <profiles>
+    <!-- The containers part: only the tests tagged "containers" (a PostgreSQL and an Aerospike server in Docker, one of each per JVM).
+         Without Docker it FAILS in words: it never skips. -->
+    <profile>
+      <id>containers</id>
+      <properties>
+        <lake.test.excluded></lake.test.excluded>
+        <lake.test.groups>containers</lake.test.groups>
+        <lake.test.forks>1</lake.test.forks>
+      </properties>
+    </profile>
+  </profiles>
+
   <build>
     <pluginManagement>
       <plugins>
@@ -116,6 +136,8 @@
         <configuration>
           <forkCount>${lake.test.forks}</forkCount>
           <reuseForks>true</reuseForks>
+          <excludedGroups>${lake.test.excluded}</excludedGroups>
+          <groups>${lake.test.groups}</groups>
           <!-- the test JVMs' temp folder is the module's target/tmp, never the system /tmp -->
           <tempDir>tmp</tempDir>
           <argLine>@{argLine} -Djava.io.tmpdir=${project.build.directory}/tmp</argLine>
@@ -142,6 +164,7 @@
                   <!-- No host, and no Spring outside test scope (the S3 mock is a Spring Boot application, test scope only). -->
                   <excludes>
                     <exclude>com.ash.drishti*:*</exclude>
+                    <exclude>com.ash.drishtiplatform*:*</exclude>
                     <exclude>org.springframework*:*:*:*:compile</exclude>
                     <exclude>org.springframework*:*:*:*:runtime</exclude>
                   </excludes>
