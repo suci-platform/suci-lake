@@ -22,9 +22,9 @@ stores: [delta, iceberg, files]    # default: all three, and postgres and aerosp
 ```
 
 Other keys: `local-only` (not on the memory or S3 rows), `not-on` (a storage the case cannot run on, with the reason), `foreign` (tables written by
-another engine: delta-rs, pyiceberg or plain JSON Lines, to read back). The areas: `concurrent`, `delete`, `inputs` (archives, codecs, member and
+another engine: delta-rs, pyiceberg or plain JSON Lines, to read back). The step `foreign-engine-read` is the other direction: delta-rs (Delta) or pyiceberg (Iceberg) reads what this library wrote (`tools/ci/foreign_read.py`, offline first from uv's cache, never a skip). The areas: `concurrent`, `delete`, `inputs` (archives, codecs, member and
 size guards), `layout`, `load` (modes, batches, vectors, loader rows, contracts), `modes`, `names`, `read` (the read API), `rejects`, `retention`,
-`time-travel`, `undo`. `tck/cases.txt` lists every case.
+`server` (the row shapes suci-server writes: Editions, facts and tables, group commits, an added promoted column, and the format's other implementation reading them), `time-travel`, `undo`. `tck/cases.txt` lists every case.
 
 ## The matrix
 

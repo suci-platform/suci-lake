@@ -1,0 +1,41 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Sūci Lake. Proprietary: see LICENSE.
+# what suci-server writes to suci_editions: one commit per Edition (a group commit is several rows in one), each row keyed by card_id, six promoted
+# columns beside the document (a null key_id for an Edition with protection NONE, a number for version_num), mode append, today's date, UTC.
+# Read back: the promoted columns, the documents and every raw row; each version of the table (what an Edition's recorded snapshot ref
+# names) holds the Editions up to its commit and no later one.
+inputs:
+  one/suci_editions.2026-12-19.jsonl: |
+    {"card_id":"card-001","edition_dn":"cn=Credit Policy,o=Bank@1","volume":"cn=Credit Policy,o=Bank","version_num":1,"sha256":"6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b","protection":"ENVELOPE","key_id":"k-1","payload":"i1zE337sfTKngU7KSvBHrjOy1SNCZncVaC4ZwlsLn6qLXMTffux9MqeBTspK8EeuM7LVI0JmdxVoLhnCWwufqg=="}
+  two/suci_editions.2026-12-19.jsonl: |
+    {"card_id":"card-002","edition_dn":"cn=Credit Policy,o=Bank@2","volume":"cn=Credit Policy,o=Bank","version_num":2,"sha256":"d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35","protection":"ENVELOPE","key_id":"k-2","payload":"rA8JwPi/XnpLBj2GMlXxbYzpq+YA4ojZNM8xO8v/Y+usDwnA+L9eeksGPYYyVfFtjOmr5gDiiNk0zzE7y/9j6w=="}
+  group/suci_editions.2026-12-19.jsonl: |
+    {"card_id":"card-003","edition_dn":"cn=Credit Policy,o=Bank@3","volume":"cn=Credit Policy,o=Bank","version_num":3,"sha256":"4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce","protection":"ENVELOPE","key_id":"k-3","payload":"zvf8E6OBgJNv+iY1SJCId44Fnwel0b7aU/FxnTVXdjHO9/wTo4GAk2/6JjVIkIh3jgWfB6XRvtpT8XGdNVd2MQ=="}
+    {"card_id":"card-004","edition_dn":"cn=Credit Policy,o=Bank@3","volume":"cn=Credit Policy,o=Bank","version_num":3,"sha256":"4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a","protection":"NONE","key_id":null,"payload":"RJd3EksUZqjtZn0N1MBiCZP1niD7J7P6iJTpV/h2I1NEl3cSSxRmqO1mfQ3UwGIJk/WeIPsns/qIlOlX+HYjUw=="}
+    {"card_id":"card-005","edition_dn":"cn=Credit Policy,o=Bank@3","volume":"cn=Credit Policy,o=Bank","version_num":3,"sha256":"ef2d127de37b942baad06145e54b0c619a1f22327b2ebbcfbec78f5564afe39d","protection":"ENVELOPE","key_id":"k-5","payload":"Q3AHl+L51K04zPE1XfMjNFM5a/zI245CRIbje65CqexDcAeX4vnUrTjM8TVd8yM0Uzlr/MjbjkJEhuN7rkKp7A=="}
+    {"card_id":"card-006","edition_dn":"cn=Credit Policy,o=Bank@3","volume":"cn=Credit Policy,o=Bank","version_num":3,"sha256":"e7f6c011776e8db7cd330b54174fd76f7d0216b612387a5ffcfb81e6f0919683","protection":"ENVELOPE","key_id":"k-6","payload":"8zQiuV47mDEK3tyTZV3lefbjERIOoMJ8PiMXtRFtavvzNCK5XjuYMQre3JNlXeV59uMREg6gwnw+Ixe1EW1q+w=="}
+    {"card_id":"card-007","edition_dn":"cn=Credit Policy,o=Bank@3","volume":"cn=Credit Policy,o=Bank","version_num":3,"sha256":"7902699be42c8a8e46fbbb4501726517e86b22c56a189f7625a6da49081b2451","protection":"ENVELOPE","key_id":"k-7","payload":"8+LkAFI8UGhoykE7xV3CE8OOcITK6xD29inYv17poWDz4uQAUjxQaGjKQTvFXcITw45whMrrEPb2Kdi/XumhYA=="}
+    {"card_id":"card-008","edition_dn":"cn=Credit Policy,o=Bank@3","volume":"cn=Credit Policy,o=Bank","version_num":3,"sha256":"2c624232cdd221771294dfbb310aca000a0df6ac8b66b696d90ef06fdefb64a3","protection":"NONE","key_id":null,"payload":"wzNS42pSmDChkICo8UXKYb5kWpOVVw4LHGkscdJ7w5LDM1LjalKYMKGQgKjxRcphvmRak5VXDgscaSxx0nvDkg=="}
+configs:
+  one: |
+    source: {files: '${in}/one/*', id: card_id, promote: [edition_dn, volume, version_num, sha256, protection, key_id]}
+    target: {format: ${store}, path: '${lake}/library-0001/suci_editions', domain: library-0001, kind: suci_editions, mode: append}
+  two: |
+    source: {files: '${in}/two/*', id: card_id, promote: [edition_dn, volume, version_num, sha256, protection, key_id]}
+    target: {format: ${store}, path: '${lake}/library-0001/suci_editions', domain: library-0001, kind: suci_editions, mode: append}
+  group: |
+    source: {files: '${in}/group/*', id: card_id, promote: [edition_dn, volume, version_num, sha256, protection, key_id]}
+    target: {format: ${store}, path: '${lake}/library-0001/suci_editions', domain: library-0001, kind: suci_editions, mode: append}
+steps:
+  - load: {config: one, args: [--zone, UTC, --no-lock, --run-id, 20261219T100000.000-1]}
+  - load: {config: two, args: [--zone, UTC, --no-lock, --run-id, 20261219T100100.000-1]}
+  - load: {config: group, args: [--zone, UTC, --no-lock, --run-id, 20261219T100200.000-1]}
+  - store: [read-columns, '${store}', '${lake}', library-0001, suci_editions, '2026-12-19', 'edition_dn:t', 'volume:t', 'version_num:n', 'sha256:t', 'protection:t', 'key_id:t']
+  - store: [read-doc, '${store}', '${lake}', library-0001, suci_editions, '2026-12-19']
+  - store: [raw-digest, '${store}', '${lake}', library-0001, suci_editions, rows]
+  - store: [read-at, '${store}', '${lake}', library-0001, suci_editions, '0']
+  - store: [read-at, '${store}', '${lake}', library-0001, suci_editions, '1']
+  - store: [read-at, '${store}', '${lake}', library-0001, suci_editions, '2']
+  - store: [scan-at, '${store}', '${lake}', library-0001, suci_editions, '0']
+  - store: [scan-at, '${store}', '${lake}', library-0001, suci_editions, '1']
+  - store: [scan-at, '${store}', '${lake}', library-0001, suci_editions, '2']
+  - store: [versions, '${store}', '${lake}', library-0001, suci_editions]

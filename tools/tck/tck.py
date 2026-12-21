@@ -346,7 +346,7 @@ def main(argv=None):
                                      f"-Dtck.pg.url=jdbc:postgresql://{pg.hostport}/{PG_DB}"]
                 if asp is not None:
                     extra = extra + [f"-Dtck.as.root={asp.root(0)}", f"-Dtck.as.host={asp.hostport}"]
-                p = subprocess.run([java, "-Xmx2g", f"-Djava.io.tmpdir={scratch}", f"-Dlake.business.today={a.today}"] + extra
+                p = subprocess.run([java, "-Xmx2g", f"-Djava.io.tmpdir={scratch}", f"-Dtck.repo={ROOT}", f"-Dlake.business.today={a.today}"] + extra
                                    + ["-cp", run_cp, a.runner, str(jf), str(rf)],
                                    cwd=scratch, stdout=lf, stderr=subprocess.STDOUT, env=dict(os.environ, LAKE_BUSINESS_TODAY=a.today, **{PG_PASSWORD_ENV: PG_PASSWORD}))
             if os.environ.get("LAKE_TCK_DEBUG"):

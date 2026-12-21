@@ -1,0 +1,52 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Sūci Lake. Proprietary: see LICENSE.
+# what suci-server writes to suci_tables: rows keyed by row_id (card/table/row), seven promoted columns, a ciphertext payload for sealed rows and the
+# cells in the open for protection NONE (a null among them); a later batch promotes one more column (region), which the table gains: the rows
+# before it read null there (never filled from the document), those after it carry the value, and every raw row stays as it was written.
+inputs:
+  first/suci_tables.2026-12-19.jsonl: |
+    {"row_id":"card-000/0/0","card_id":"card-000","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","table_ordinal":0,"row_index":0,"protection":"NONE","key_id":null,"Desk":"FX","Amount":10.25,"Note":"café"}
+    {"row_id":"card-000/1/0","card_id":"card-000","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","table_ordinal":1,"row_index":0,"protection":"ENVELOPE","key_id":"k-1","payload":"YotJ2W3N6XpDDdT1l3BYmeCalo95NJHktwTK4zpA3AJii0nZbc3pekMN1PWXcFiZ4JqWj3k0keS3BMrjOkDcAg=="}
+    {"row_id":"card-000/0/1","card_id":"card-000","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","table_ordinal":0,"row_index":1,"protection":"ENVELOPE","key_id":"k-2","payload":"xER0A41FnkDkcUr++nv42un5g0si9ejsHdQ07LYrUS7ERHQDjUWeQORxSv76e/ja6fmDSyL16Owd1DTstitRLg=="}
+    {"row_id":"card-000/1/1","card_id":"card-000","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","table_ordinal":1,"row_index":1,"protection":"NONE","key_id":null,"Desk":"FX","Amount":10.25,"Note":null}
+    {"row_id":"card-001/0/0","card_id":"card-001","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","table_ordinal":0,"row_index":0,"protection":"ENVELOPE","key_id":"k-4","payload":"ovGmijz3urFCRbo05qNItoIqzrSp7HrQSobCyTyhooqi8aaKPPe6sUJFujTmo0i2girOtKnsetBKhsLJPKGiig=="}
+    {"row_id":"card-001/1/0","card_id":"card-001","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","table_ordinal":1,"row_index":0,"protection":"ENVELOPE","key_id":"k-5","payload":"9BPkPXT4F4dFway0iydBQ4q53czz7QpN1FGwQZ97qDf0E+Q9dPgXh0XBrLSLJ0FDirndzPPtCk3UUbBBn3uoNw=="}
+    {"row_id":"card-001/0/1","card_id":"card-001","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","table_ordinal":0,"row_index":1,"protection":"NONE","key_id":null,"Desk":"FX","Amount":null,"Note":"café"}
+    {"row_id":"card-001/1/1","card_id":"card-001","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","table_ordinal":1,"row_index":1,"protection":"ENVELOPE","key_id":"k-7","payload":"PmVY0MuX+b0+iiWuRC9+99ld4m5Wtv1p3xC+l+iiFWM+ZVjQy5f5vT6KJa5EL3732V3ibla2/WnfEL6X6KIVYw=="}
+    {"row_id":"card-002/0/0","card_id":"card-002","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","table_ordinal":0,"row_index":0,"protection":"ENVELOPE","key_id":"k-8","payload":"1fo4ofihQAJQkpfBYzNqKIBpeeYZVZL032QGDdo5qb7V+jih+KFAAlCSl8FjM2oogGl55hlVkvTfZAYN2jmpvg=="}
+    {"row_id":"card-002/1/0","card_id":"card-002","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","table_ordinal":1,"row_index":0,"protection":"NONE","key_id":null,"Desk":"FX","Amount":null,"Note":null}
+    {"row_id":"card-002/0/1","card_id":"card-002","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","table_ordinal":0,"row_index":1,"protection":"ENVELOPE","key_id":"k-10","payload":"/anwTC3tAXYH1gdwSFs/LrWHLg9INA8sVcW9/P/pNgL9qfBMLe0BdgfWB3BIWz8utYcuD0g0DyxVxb38/+k2Ag=="}
+    {"row_id":"card-002/1/1","card_id":"card-002","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","table_ordinal":1,"row_index":1,"protection":"ENVELOPE","key_id":"k-11","payload":"f375yaiP0KnETYY+ujrUyROpcfTX3+Y7b4nQtGRPDw5/fvnJqI/QqcRNhj66OtTJE6lx9Nff5jtvidC0ZE8PDg=="}
+    {"row_id":"card-003/0/0","card_id":"card-003","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","table_ordinal":0,"row_index":0,"protection":"NONE","key_id":null,"Desk":"FX","Amount":3,"Note":"café"}
+    {"row_id":"card-003/1/0","card_id":"card-003","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","table_ordinal":1,"row_index":0,"protection":"ENVELOPE","key_id":"k-13","payload":"uaCiomtYYN3aoHnym6ALdNhiL5CnCyjn/WB2YFS7dz65oKKia1hg3dqgefKboAt02GIvkKcLKOf9YHZgVLt3Pg=="}
+    {"row_id":"card-003/0/1","card_id":"card-003","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","table_ordinal":0,"row_index":1,"protection":"ENVELOPE","key_id":"k-14","payload":"piaHS80FEleoMzC/0DzpNFkkc44kmxokVjCze+2/u8umJodLzQUSV6gzML/QPOk0WSRzjiSbGiRWMLN77b+7yw=="}
+    {"row_id":"card-003/1/1","card_id":"card-003","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","table_ordinal":1,"row_index":1,"protection":"NONE","key_id":null,"Desk":"FX","Amount":10.25,"Note":null}
+    {"row_id":"card-004/0/0","card_id":"card-004","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","table_ordinal":0,"row_index":0,"protection":"ENVELOPE","key_id":"k-16","payload":"NuCiWZ4YqHHUsEA1yNdQ6cI5Sin9sxNjLxQ4jYYNquY24KJZnhiocdSwQDXI11DpwjlKKf2zE2MvFDiNhg2q5g=="}
+    {"row_id":"card-004/1/0","card_id":"card-004","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","table_ordinal":1,"row_index":0,"protection":"ENVELOPE","key_id":"k-17","payload":"hgRiBPnKQig3flBnLqzbzQxrsKzdSWw5CgpaMps6n5SGBGIE+cpCKDd+UGcurNvNDGuwrN1JbDkKCloymzqflA=="}
+    {"row_id":"card-004/0/1","card_id":"card-004","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","table_ordinal":0,"row_index":1,"protection":"NONE","key_id":null,"Desk":"FX","Amount":10.25,"Note":"café"}
+    {"row_id":"card-004/1/1","card_id":"card-004","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","table_ordinal":1,"row_index":1,"protection":"ENVELOPE","key_id":"k-19","payload":"Y5NHxrrxfWeqrEQvfkzFU3MR6EAtSCNztTh6F4LdePljk0fGuvF9Z6qsRC9+TMVTcxHoQC1II3O1OHoXgt14+Q=="}
+    {"row_id":"card-005/0/0","card_id":"card-005","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","table_ordinal":0,"row_index":0,"protection":"ENVELOPE","key_id":"k-20","payload":"5I31taH3rQSYN1blYwZSCYyPFMiOY/wevPnbIs3gyL7kjfW1ofetBJg3VuVjBlIJjI8UyI5j/B68+dsizeDIvg=="}
+    {"row_id":"card-005/1/0","card_id":"card-005","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","table_ordinal":1,"row_index":0,"protection":"NONE","key_id":null,"Desk":"FX","Amount":null,"Note":null}
+    {"row_id":"card-005/0/1","card_id":"card-005","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","table_ordinal":0,"row_index":1,"protection":"ENVELOPE","key_id":"k-22","payload":"/BDCOrsTlfZnLxeUVLH+SHSYsgQyx6F5ORfGOweavbj8EMI6uxOV9mcvF5RUsf5IdJiyBDLHoXk5F8Y7B5q9uA=="}
+    {"row_id":"card-005/1/1","card_id":"card-005","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","table_ordinal":1,"row_index":1,"protection":"ENVELOPE","key_id":"k-23","payload":"/+bpCr4RkvGBDu/ZZQByBYXIg5onpFbIT2JKHPA4oa//5ukKvhGS8YEO79llAHIFhciDmiekVshPYkoc8Dihrw=="}
+  second/suci_tables.2026-12-19.jsonl: |
+    {"row_id":"card-006/0/0","card_id":"card-006","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","table_ordinal":0,"row_index":0,"protection":"NONE","key_id":null,"Desk":"FX","Amount":null,"Note":"café","region":null}
+    {"row_id":"card-006/1/0","card_id":"card-006","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","table_ordinal":1,"row_index":0,"protection":"ENVELOPE","key_id":"k-25","payload":"EQzaRWIC9ayA8iAsnbmm11a0A9NnQIy6s2Qv0TsWUmIRDNpFYgL1rIDyICyduabXVrQD02dAjLqzZC/ROxZSYg==","region":"EMEA"}
+    {"row_id":"card-006/0/1","card_id":"card-006","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","table_ordinal":0,"row_index":1,"protection":"ENVELOPE","key_id":"k-26","payload":"3jwr1aYKvIP5wUpDiArKRTWQLat1/nMTDCIkMFEMdRPePCvVpgq8g/nBSkOICspFNZAtq3X+cxMMIiQwUQx1Ew==","region":null}
+    {"row_id":"card-006/1/1","card_id":"card-006","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","table_ordinal":1,"row_index":1,"protection":"NONE","key_id":null,"Desk":"FX","Amount":3,"Note":null,"region":"EMEA"}
+    {"row_id":"card-007/0/0","card_id":"card-007","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","table_ordinal":0,"row_index":0,"protection":"ENVELOPE","key_id":"k-28","payload":"Dgtv+LRa7f4phWv4peDK3VvDfP/4P5psWerZxbsmfWsOC2/4tFrt/imFa/il4MrdW8N8//g/mmxZ6tnFuyZ9aw==","region":null}
+    {"row_id":"card-007/1/0","card_id":"card-007","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","table_ordinal":1,"row_index":0,"protection":"ENVELOPE","key_id":"k-29","payload":"0pywgKOBaA3n9MMZNZ5pz1mK26cV0ZrfTgXW3CoPRfjSnLCAo4FoDef0wxk1nmnPWYrbpxXRmt9OBdbcKg9F+A==","region":"EMEA"}
+configs:
+  first: |
+    source: {files: '${in}/first/*', id: row_id, promote: [card_id, edition_dn, volume, table_ordinal, row_index, protection, key_id]}
+    target: {format: ${store}, path: '${lake}/library-0001/suci_tables', domain: library-0001, kind: suci_tables, mode: append, batch-id: t-1}
+  second: |
+    source: {files: '${in}/second/*', id: row_id, promote: [card_id, edition_dn, volume, table_ordinal, row_index, protection, key_id, region]}
+    target: {format: ${store}, path: '${lake}/library-0001/suci_tables', domain: library-0001, kind: suci_tables, mode: append, batch-id: t-2}
+steps:
+  - load: {config: first, args: [--zone, UTC, --no-lock]}
+  - load: {config: second, args: [--zone, UTC, --no-lock]}
+  - load: {config: second, args: [--zone, UTC, --no-lock]}
+  - store: [read-columns, '${store}', '${lake}', library-0001, suci_tables, '2026-12-19', 'card_id:t', 'table_ordinal:n', 'row_index:n', 'protection:t', 'key_id:t', 'region:t']
+  - store: [read-doc, '${store}', '${lake}', library-0001, suci_tables, '2026-12-19']
+  - store: [raw-digest, '${store}', '${lake}', library-0001, suci_tables, rows]
+  - store: [read-at, '${store}', '${lake}', library-0001, suci_tables, '0']
