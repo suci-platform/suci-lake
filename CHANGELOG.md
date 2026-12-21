@@ -3,6 +3,15 @@
 
 Entries are written per release; unreleased work is listed first.
 
+## Unreleased
+
+- Parity kit: four cases (`server/*`) for the row shapes Sūci Server writes to the lake (`suci_editions`, `suci_facts`, `suci_tables`: promoted
+  columns, ciphertext documents, a dedupe key, decimals and nulls, a group commit of 200, a promoted column added by a later load, the version
+  a card records), each equal to its Delta answer on every store; and the step `foreign-engine-read`, in which delta-rs and pyiceberg read the
+  tables the library wrote (`tools/ci/foreign_read.py`; no new pin).
+- Found, not fixed, no case for it yet: after a later load adds a promoted column, `TableStore.versions` lists one more version for Delta (3)
+  than for Iceberg and the files store (2), the same loads on each. Reading as of a commit's own version gives the same rows on all three.
+
 ## 0.2.0 (2026-12-19)
 
 Ported from Drishti Lake 0.10.0 (was 0.9.4, so 0.9.5, 0.9.6 and 0.10.0), through the Sūci rename (com.ash.suci.lake, suci_lake);

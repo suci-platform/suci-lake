@@ -493,6 +493,7 @@ public final class TckRunner {
                 case "properties" -> com.ash.suci.lake.spi.TableProperties.effective(store.properties(RT, t)).named();   // lake-only: the product's two, as the store holds them
                 case "history" -> history(store, t, Integer.parseInt(a[5]));   // lake-only: the Lake API's history, in the words every store shares
                 case "protocol" -> store.protocol(RT, t).map(p -> p.words().isBlank() ? "protocol: no words" : "protocol: stated in words").orElse("protocol: no table");   // lake-only: its values per store are L-T4's
+                case "foreign-engine-read" -> foreignEngineRead(a);   // lake-only: the format's other implementation reads what this library wrote
                 case "scan-at" -> scanAt(store, t, a[5], a.length > 6 && a[6].equals("time"));   // lake-only
                 case "raw-digest" -> labelled(rawDigest(a[1], a[2], a[3], a[4], a.length > 6 ? a[6] : null), a.length > 5 ? a[5] : null);   // lake-only: every row, by date
                 case "hold" -> {   // lake-only: a reader's snapshot taken now, read later by read-held
@@ -554,6 +555,51 @@ public final class TckRunner {
         StringBuilder out = new StringBuilder();   // lake-only
         ids.forEach((d, l) -> { java.util.Collections.sort(l); out.append(d).append(": ").append(l.size()).append(' ').append(l).append('\n'); });   // lake-only
         return out.toString().strip();   // lake-only
+    }   // lake-only
+
+    /**   // lake-only
+     * The table read by the format's other implementation (delta-rs for Delta, pyiceberg for Iceberg; tools/ci/foreign_read.py under uv, with the   // lake-only
+     * pins of interop-pins.txt and foreign-pins.txt, offline first): {@code foreign-engine-read <format> <root> <domain> <table> [column…]}; every row   // lake-only
+     * with its id, document and those columns, as a count and a digest of sorted text, so the lines of the two formats compare. Never a skip.   // lake-only
+     */   // lake-only
+    static String foreignEngineRead(String[] a) throws java.io.IOException {   // lake-only
+        Path repo = Path.of(System.getProperty("tck.repo", ".")).toAbsolutePath();   // lake-only
+        List<String> pins = new ArrayList<>();   // lake-only
+        for (String f : List.of("interop-pins.txt", "foreign-pins.txt")) {   // lake-only
+            for (String l : Files.readAllLines(repo.resolve("tools/ci").resolve(f), StandardCharsets.UTF_8)) {   // lake-only
+                if (!l.isBlank() && !l.startsWith("#")) pins.add(l.strip());   // lake-only
+            }   // lake-only
+        }   // lake-only
+        String uv = java.util.stream.Stream.of(System.getenv().getOrDefault("PATH", "").split(java.io.File.pathSeparator)).map(d -> Path.of(d, "uv"))   // lake-only
+                .filter(Files::isExecutable).map(Path::toString).findFirst().orElse(Path.of(System.getProperty("user.home"), ".local", "bin", "uv").toString());   // lake-only
+        String failure = "";   // lake-only
+        for (boolean offline : new boolean[] {true, false}) {   // lake-only: from uv's cache first
+            List<String> cmd = new ArrayList<>(List.of(uv, "run", "--quiet", "--no-project"));   // lake-only
+            if (offline) cmd.add("--offline");   // lake-only
+            for (String p : pins) { cmd.add("--with"); cmd.add(p); }   // lake-only
+            cmd.addAll(List.of("python", "-I", repo.resolve("tools/ci/foreign_read.py").toString(), a[1], a[2] + "/" + a[3] + "/" + a[4]));   // lake-only
+            cmd.addAll(List.of(a).subList(5, a.length));   // lake-only
+            Process p = new ProcessBuilder(cmd).redirectErrorStream(true).start();   // lake-only
+            String text = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8).strip();   // lake-only
+            try {   // lake-only
+                if (!p.waitFor(180, java.util.concurrent.TimeUnit.SECONDS)) { p.destroyForcibly(); throw new java.io.IOException("the foreign engine did not finish in 180 s"); }   // lake-only
+            } catch (InterruptedException e) {   // lake-only
+                Thread.currentThread().interrupt();   // lake-only
+                throw new java.io.IOException(e);   // lake-only
+            }   // lake-only
+            if (p.exitValue() == 0) {   // lake-only
+                var rows = JSON.readTree(text.lines().reduce((x, y) -> y).orElseThrow()).path("rows");   // lake-only
+                List<String> lines = new ArrayList<>();   // lake-only
+                int empty = 0;   // lake-only
+                for (var r : rows) {   // lake-only
+                    lines.add(r.toString());   // lake-only
+                    for (var c : r) empty += c.isNull() ? 1 : 0;   // lake-only
+                }   // lake-only
+                return rows.size() + " rows " + ReadVerbs.digest(lines) + " empty=" + empty;   // lake-only
+            }   // lake-only
+            failure = text;   // lake-only
+        }   // lake-only
+        throw new java.io.IOException("the foreign engine failed (" + String.join(" ", a) + "): " + failure);   // lake-only
     }   // lake-only
 
     /**   // lake-only

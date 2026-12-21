@@ -1,0 +1,60 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Sūci Lake. Proprietary: see LICENSE.
+# what suci-server writes, read by the other implementation of each format (delta-rs for Delta, pyiceberg for Iceberg: tools/ci/foreign_read.py):
+# the Editions of three commits and 20 facts (a decimal, an integer, a negative, nulls, ciphertext payloads) read back with the promoted columns
+# the server's own tools use; the answer is the same for both engines, and the lake's own reader sees what they see. Local disk only.
+stores: [delta, iceberg]
+local-only: true
+inputs:
+  one/suci_editions.2026-12-19.jsonl: |
+    {"card_id":"card-001","edition_dn":"cn=Credit Policy,o=Bank@2","volume":"cn=Credit Policy,o=Bank","version_num":2,"sha256":"6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b","protection":"ENVELOPE","key_id":"k-1","payload":"i1zE337sfTKngU7KSvBHrjOy1SNCZncVaC4ZwlsLn6qLXMTffux9MqeBTspK8EeuM7LVI0JmdxVoLhnCWwufqg=="}
+  two/suci_editions.2026-12-19.jsonl: |
+    {"card_id":"card-002","edition_dn":"cn=Credit Policy,o=Bank@3","volume":"cn=Credit Policy,o=Bank","version_num":3,"sha256":"d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35","protection":"ENVELOPE","key_id":"k-2","payload":"rA8JwPi/XnpLBj2GMlXxbYzpq+YA4ojZNM8xO8v/Y+usDwnA+L9eeksGPYYyVfFtjOmr5gDiiNk0zzE7y/9j6w=="}
+    {"card_id":"card-003","edition_dn":"cn=Credit Policy,o=Bank@1","volume":"cn=Credit Policy,o=Bank","version_num":1,"sha256":"4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce","protection":"ENVELOPE","key_id":"k-3","payload":"zvf8E6OBgJNv+iY1SJCId44Fnwel0b7aU/FxnTVXdjHO9/wTo4GAk2/6JjVIkIh3jgWfB6XRvtpT8XGdNVd2MQ=="}
+  three/suci_editions.2026-12-19.jsonl: |
+    {"card_id":"card-004","edition_dn":"cn=Credit Policy,o=Bank@2","volume":"cn=Credit Policy,o=Bank","version_num":2,"sha256":"4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a","protection":"NONE","key_id":null,"payload":"RJd3EksUZqjtZn0N1MBiCZP1niD7J7P6iJTpV/h2I1NEl3cSSxRmqO1mfQ3UwGIJk/WeIPsns/qIlOlX+HYjUw=="}
+    {"card_id":"card-005","edition_dn":"cn=Credit Policy,o=Bank@3","volume":"cn=Credit Policy,o=Bank","version_num":3,"sha256":"ef2d127de37b942baad06145e54b0c619a1f22327b2ebbcfbec78f5564afe39d","protection":"ENVELOPE","key_id":"k-5","payload":"Q3AHl+L51K04zPE1XfMjNFM5a/zI245CRIbje65CqexDcAeX4vnUrTjM8TVd8yM0Uzlr/MjbjkJEhuN7rkKp7A=="}
+    {"card_id":"card-006","edition_dn":"cn=Credit Policy,o=Bank@1","volume":"cn=Credit Policy,o=Bank","version_num":1,"sha256":"e7f6c011776e8db7cd330b54174fd76f7d0216b612387a5ffcfb81e6f0919683","protection":"ENVELOPE","key_id":"k-6","payload":"8zQiuV47mDEK3tyTZV3lefbjERIOoMJ8PiMXtRFtavvzNCK5XjuYMQre3JNlXeV59uMREg6gwnw+Ixe1EW1q+w=="}
+    {"card_id":"card-007","edition_dn":"cn=Credit Policy,o=Bank@2","volume":"cn=Credit Policy,o=Bank","version_num":2,"sha256":"7902699be42c8a8e46fbbb4501726517e86b22c56a189f7625a6da49081b2451","protection":"ENVELOPE","key_id":"k-7","payload":"8+LkAFI8UGhoykE7xV3CE8OOcITK6xD29inYv17poWDz4uQAUjxQaGjKQTvFXcITw45whMrrEPb2Kdi/XumhYA=="}
+    {"card_id":"card-008","edition_dn":"cn=Credit Policy,o=Bank@3","volume":"cn=Credit Policy,o=Bank","version_num":3,"sha256":"2c624232cdd221771294dfbb310aca000a0df6ac8b66b696d90ef06fdefb64a3","protection":"NONE","key_id":null,"payload":"wzNS42pSmDChkICo8UXKYb5kWpOVVw4LHGkscdJ7w5LDM1LjalKYMKGQgKjxRcphvmRak5VXDgscaSxx0nvDkg=="}
+  facts/suci_facts.2026-12-19.jsonl: |
+    {"row_id":"card-000/1/0","card_id":"card-000","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","tier":1,"ordinal":0,"protection":"NONE","key_id":null,"kind":"COUNT","concept_iri":"urn:c:0","currency":null,"unit_ucum":"{count}","value":253000000,"value_text":"EUR 253m"}
+    {"row_id":"card-000/2/1","card_id":"card-000","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","tier":2,"ordinal":1,"protection":"ENVELOPE","key_id":"k-0","payload":"P1JM3AehHXxiIL2wSf6N1BsnSDyWzFm1geAi1UcpDWk/UkzcB6EdfGIgvbBJ/o3UGydIPJbMWbWB4CLVRykNaQ=="}
+    {"row_id":"card-000/1/2","card_id":"card-000","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","tier":1,"ordinal":2,"protection":"ENVELOPE","key_id":"k-0","payload":"5KtOOxST1amXtOUc3vuqEFcO8+qUMr1y57aollTOt/bkq047FJPVqZe05Rze+6oQVw7z6pQyvXLntqiWVM639g=="}
+    {"row_id":"card-000/2/3","card_id":"card-000","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","tier":2,"ordinal":3,"protection":"ENVELOPE","key_id":"k-0","payload":"Yl4PZJ3ieAD8O89MEY73n2nct2LC5z+7HPzg56hva4BiXg9kneJ4APw7z0wRjvefady3YsLnP7sc/ODnqG9rgA=="}
+    {"row_id":"card-000/1/4","card_id":"card-000","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","tier":1,"ordinal":4,"protection":"NONE","key_id":null,"kind":"MONEY","concept_iri":"urn:c:4","currency":"EUR","unit_ucum":null,"value":-42.5,"value_text":"EUR 253m"}
+    {"row_id":"card-001/2/0","card_id":"card-001","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","tier":2,"ordinal":0,"protection":"ENVELOPE","key_id":"k-1","payload":"tuEohSemAywPKcnaLFmSAswlD7QE5Hg4INTOCwlFmYm24SiFJ6YDLA8pydosWZICzCUPtATkeDgg1M4LCUWZiQ=="}
+    {"row_id":"card-001/1/1","card_id":"card-001","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","tier":1,"ordinal":1,"protection":"ENVELOPE","key_id":"k-1","payload":"Pv2m7njDG6tplbESLsE/at9z5V+yCxi+EQJ8upG8wlQ+/abueMMbq2mVsRIuwT9q33PlX7ILGL4RAny6kbzCVA=="}
+    {"row_id":"card-001/2/2","card_id":"card-001","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","tier":2,"ordinal":2,"protection":"ENVELOPE","key_id":"k-1","payload":"kyfKmarqK48CXmHlO2T83TjX5cCtiTxO0nHTYirBRUiTJ8qZquorjwJeYeU7ZPzdONflwK2JPE7ScdNiKsFFSA=="}
+    {"row_id":"card-001/1/3","card_id":"card-001","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","tier":1,"ordinal":3,"protection":"NONE","key_id":null,"kind":"MONEY","concept_iri":"urn:c:1","currency":"EUR","unit_ucum":null,"value":1234.5678,"value_text":"EUR 253m"}
+    {"row_id":"card-001/2/4","card_id":"card-001","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","tier":2,"ordinal":4,"protection":"ENVELOPE","key_id":"k-1","payload":"B95mKh6TAMK4tmhTkJCBXD7gdNJ6U8Uxesvbuz3LSVkH3mYqHpMAwri2aFOQkIFcPuB00npTxTF6y9u7PctJWQ=="}
+    {"row_id":"card-002/1/0","card_id":"card-002","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","tier":1,"ordinal":0,"protection":"ENVELOPE","key_id":"k-2","payload":"GgcLaf4m59oHggzwR5AwscEcdT8cNdnG0bF4dj0TDdcaBwtp/ibn2geCDPBHkDCxwRx1Pxw12cbRsXh2PRMN1w=="}
+    {"row_id":"card-002/2/1","card_id":"card-002","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","tier":2,"ordinal":1,"protection":"ENVELOPE","key_id":"k-2","payload":"g5EEv50srlA0dr45h7HjXoI+paM3Ebk0VIvTFmfvI7CDkQS/nSyuUDR2vjmHseNegj6lozcRuTRUi9MWZ+8jsA=="}
+    {"row_id":"card-002/1/2","card_id":"card-002","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","tier":1,"ordinal":2,"protection":"NONE","key_id":null,"kind":"COUNT","concept_iri":"urn:c:5","currency":null,"unit_ucum":"{count}","value":253000000,"value_text":"EUR 253m"}
+    {"row_id":"card-002/2/3","card_id":"card-002","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","tier":2,"ordinal":3,"protection":"ENVELOPE","key_id":"k-2","payload":"pihWU8KeNJ0LC+srh5OKqx7sSzimcJj6KqPSB+oz8BSmKFZTwp40nQsL6yuHk4qrHuxLOKZwmPoqo9IH6jPwFA=="}
+    {"row_id":"card-002/1/4","card_id":"card-002","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","tier":1,"ordinal":4,"protection":"ENVELOPE","key_id":"k-2","payload":"tcm8bcKsswg0X0tbC1E5BQ7oRBYTvH0/f6gagelgI0q1ybxtwqyzCDRfS1sLUTkFDuhEFhO8fT9/qBqB6WAjSg=="}
+    {"row_id":"card-003/2/0","card_id":"card-003","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","tier":2,"ordinal":0,"protection":"ENVELOPE","key_id":"k-3","payload":"oqPV/n+IBsnJj2kp08MBzK8IkfmhLPCKQ1wwGT4yEE+io9X+f4gGycmPaSnTwwHMrwiR+aEs8IpDXDAZPjIQTw=="}
+    {"row_id":"card-003/1/1","card_id":"card-003","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","tier":1,"ordinal":1,"protection":"NONE","key_id":null,"kind":"MONEY","concept_iri":"urn:c:2","currency":"EUR","unit_ucum":null,"value":-42.5,"value_text":"EUR 253m"}
+    {"row_id":"card-003/2/2","card_id":"card-003","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","tier":2,"ordinal":2,"protection":"ENVELOPE","key_id":"k-3","payload":"r/Nvr3PHQ58VvW8ke3HB+imcVZ1h8aGCNYzVZUxyeEav82+vc8dDnxW9byR7ccH6KZxVnWHxoYI1jNVlTHJ4Rg=="}
+    {"row_id":"card-003/1/3","card_id":"card-003","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","tier":1,"ordinal":3,"protection":"ENVELOPE","key_id":"k-3","payload":"gGc35rGfZjTnXJ6AgHzYg1snkH4beN6PiUMypVQGGbCAZzfmsZ9mNOdcnoCAfNiDWyeQfht43o+JQzKlVAYZsA=="}
+    {"row_id":"card-003/2/4","card_id":"card-003","edition_dn":"cn=Q3 Report,o=Bank@1","volume":"cn=Q3 Report,o=Bank","tier":2,"ordinal":4,"protection":"ENVELOPE","key_id":"k-3","payload":"LOzO5tLKfUAauHGLC0jthRwTqWYG1FWhZSeFGSpKBLAs7M7m0sp9QBq4cYsLSO2FHBOpZgbUVaFlJ4UZKkoEsA=="}
+configs:
+  one: |
+    source: {files: '${in}/one/*', id: card_id, promote: [edition_dn, volume, version_num, sha256, protection, key_id]}
+    target: {format: ${store}, path: '${lake}/library-0001/suci_editions', domain: library-0001, kind: suci_editions, mode: append}
+  two: |
+    source: {files: '${in}/two/*', id: card_id, promote: [edition_dn, volume, version_num, sha256, protection, key_id]}
+    target: {format: ${store}, path: '${lake}/library-0001/suci_editions', domain: library-0001, kind: suci_editions, mode: append}
+  three: |
+    source: {files: '${in}/three/*', id: card_id, promote: [edition_dn, volume, version_num, sha256, protection, key_id]}
+    target: {format: ${store}, path: '${lake}/library-0001/suci_editions', domain: library-0001, kind: suci_editions, mode: append}
+  facts: |
+    source: {files: '${in}/facts/*', id: row_id, promote: [card_id, edition_dn, volume, tier, ordinal, protection, key_id, kind, concept_iri, currency, unit_ucum, value]}
+    target: {format: ${store}, path: '${lake}/library-0001/suci_facts', domain: library-0001, kind: suci_facts, mode: append, batch-id: suci-batch-1}
+steps:
+  - load: {config: one, args: [--zone, UTC, --no-lock]}
+  - load: {config: two, args: [--zone, UTC, --no-lock]}
+  - load: {config: three, args: [--zone, UTC, --no-lock]}
+  - load: {config: facts, args: [--zone, UTC, --no-lock]}
+  - store: [foreign-engine-read, '${store}', '${lake}', library-0001, suci_editions, edition_dn, volume, version_num, sha256, protection, key_id]
+  - store: [foreign-engine-read, '${store}', '${lake}', library-0001, suci_facts, card_id, tier, ordinal, protection, key_id, kind, currency, unit_ucum, value]
+  - store: [raw-digest, '${store}', '${lake}', library-0001, suci_facts, rows]
