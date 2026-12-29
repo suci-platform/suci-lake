@@ -25,7 +25,6 @@ import java.nio.channels.OverlappingFileLockException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
@@ -137,7 +136,7 @@ final class LakeState {
         Files.writeString(mine, text);
         Path tmp = state.resolve("last-run." + run + ".part");    // one per load: loads of one process at once never share it
         Files.writeString(tmp, text);
-        Files.move(tmp, state.resolve("last-run.json"), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        com.ash.suci.tools.files.FileReplace.atomically(tmp, state.resolve("last-run.json"));
         Files.writeString(state.resolve("runs.log"), logLine + System.lineSeparator(), StandardOpenOption.CREATE, StandardOpenOption.APPEND);
         return mine;
     }

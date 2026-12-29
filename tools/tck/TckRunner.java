@@ -869,7 +869,7 @@ final class ReadVerbs {   // lake-only
             mm.close();   // lake-only
             mapped = "mapped=" + same + " closed=" + mm.closed();   // lake-only
         } finally {   // lake-only
-            Files.deleteIfExists(tmp);   // lake-only
+            com.ash.suci.lake.read.IdMaps.delete(tmp);   // lake-only: every version written beside tmp, and tmp itself
         }   // lake-only
         return m.size() + " ids " + digest(lines) + " sorted-and-filed=" + ok + " absent=" + m.file("ABSENT") + " " + mapped;   // lake-only
     }   // lake-only

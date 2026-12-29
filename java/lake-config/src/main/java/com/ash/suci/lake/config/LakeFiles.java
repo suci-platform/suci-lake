@@ -109,7 +109,7 @@ public final class LakeFiles {
         Path tmp = file.resolveSibling(file.getFileName() + ".writing");
         Files.writeString(tmp, text);
         try {
-            Files.move(tmp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+            com.ash.suci.tools.files.FileReplace.atomically(tmp, file);   // retried while Windows holds the old file open
         } catch (java.nio.file.AtomicMoveNotSupportedException e) {
             Files.move(tmp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         }

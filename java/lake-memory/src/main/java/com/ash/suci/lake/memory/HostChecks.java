@@ -112,11 +112,11 @@ final class HostChecks {
         }
     }
 
-    /** The host's swap in bytes (Linux {@code /proc/meminfo}); -1 when not known. */
+    /** The host's swap in bytes (Linux {@code /proc/meminfo}; elsewhere, such as Windows, the JVM's operating-system bean); -1 when not known. */
     static long swapBytes() {
         Path meminfo = Path.of("/proc/meminfo");
         if (!Files.isReadable(meminfo)) {
-            return -1;
+            return swapFromBean(java.lang.management.ManagementFactory.getOperatingSystemMXBean());
         }
         try {
             for (String line : Files.readAllLines(meminfo)) {
@@ -125,6 +125,19 @@ final class HostChecks {
                 }
             }
         } catch (IOException | NumberFormatException e) {
+            return -1;
+        }
+        return -1;
+    }
+
+    /** The swap (Windows: page file) the JVM reports, or -1 where its bean does not say. */
+    static long swapFromBean(java.lang.management.OperatingSystemMXBean os) {
+        try {
+            if (os instanceof com.sun.management.OperatingSystemMXBean sun) {
+                long swap = sun.getTotalSwapSpaceSize();
+                return swap >= 0 ? swap : -1;
+            }
+        } catch (RuntimeException e) {
             return -1;
         }
         return -1;

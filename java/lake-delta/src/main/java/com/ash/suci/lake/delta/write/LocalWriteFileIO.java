@@ -27,7 +27,6 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.Map;
 import java.util.UUID;
@@ -110,7 +109,7 @@ final class LocalWriteFileIO extends ReadingFileIO {
     private static void place(Path tmp, Path target, boolean overwrite) throws IOException {
         try {
             if (overwrite) {
-                Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                com.ash.suci.tools.files.FileReplace.atomically(tmp, target);   // retried while Windows holds the old file open
                 return;
             }
             try {

@@ -25,6 +25,7 @@
   <name>Sūci Lake: the lake file: model, checks, locations (the host's pack half leaves at L5)</name>
 
   <dependencies>
+    <dependency><groupId>com.ash.suci.tools</groupId><artifactId>tools-files</artifactId></dependency>
     <dependency><groupId>com.ash.suci.tools</groupId><artifactId>tools-settings</artifactId></dependency>
     <dependency><groupId>com.ash.suci.lake</groupId><artifactId>lake-api</artifactId></dependency>
     <dependency><groupId>com.ash.suci.lake</groupId><artifactId>lake-contracts</artifactId></dependency>

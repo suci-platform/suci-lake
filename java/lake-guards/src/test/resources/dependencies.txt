@@ -86,6 +86,8 @@ lake-delta com.ash.suci.tools:tools-codec
 lake-load com.ash.suci.tools:tools-codec
 lake-load com.ash.suci.tools:tools-files
 lake-files com.ash.suci.tools:tools-files
+lake-delta com.ash.suci.tools:tools-files
+lake-config com.ash.suci.tools:tools-files
 lake-aerospike com.aerospike:aerospike-client-jdk21
 lake-aerospike com.ash.suci.lake:lake-io
 lake-aerospike com.ash.suci.lake:lake-rowstore

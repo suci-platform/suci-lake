@@ -170,7 +170,7 @@ public final class LocalStorage implements Storage {
                 Files.copy(path(from), temp);
             }
             try {
-                Files.move(temp, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+                com.ash.suci.tools.files.FileReplace.atomically(temp, target);   // retried while Windows holds the old file open
             } catch (java.nio.file.AtomicMoveNotSupportedException e) {
                 Files.move(temp, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             }
@@ -234,7 +234,7 @@ public final class LocalStorage implements Storage {
         Files.write(temp, content, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
         try {
             // a reader sees the old content or the new, never a partly written file
-            Files.move(temp, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+            com.ash.suci.tools.files.FileReplace.atomically(temp, target);   // retried while Windows holds the old file open
         } catch (java.nio.file.AtomicMoveNotSupportedException e) {
             Files.move(temp, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         } finally {

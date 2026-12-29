@@ -604,7 +604,7 @@ final class Loader {
                     Files.createDirectories(file.getParent());
                 }
                 Files.writeString(tmp, n.toString());
-                Files.move(tmp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+                com.ash.suci.tools.files.FileReplace.atomically(tmp, file);
             } catch (IOException e) {
                 // progress is a courtesy: a failed write is tried again in half a second
             } finally {

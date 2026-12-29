@@ -25,6 +25,7 @@
   <name>Sūci Lake: Delta tables on delta-kernel (native engine), the table layer</name>
 
   <dependencies>
+    <dependency><groupId>com.ash.suci.tools</groupId><artifactId>tools-files</artifactId></dependency>
     <dependency><groupId>com.ash.suci.tools</groupId><artifactId>tools-net</artifactId></dependency>
     <dependency><groupId>com.ash.suci.tools</groupId><artifactId>tools-codec</artifactId></dependency>
     <dependency><groupId>com.ash.suci.lake</groupId><artifactId>lake-io</artifactId></dependency>

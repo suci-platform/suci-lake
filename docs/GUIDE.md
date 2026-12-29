@@ -442,7 +442,7 @@ LakeRuntime -> TableStore.open(runtime, LakeAddress) -> LakeReader
 | `TableReader` | `name()`, `identity()` (`delta:<id>`, `iceberg:<uuid>`, `files:<id>`), `snapshot(AsOf)` |
 | `AsOf` | `AsOf.LATEST`, `AsOf.version(n)` (Delta version, Iceberg snapshot id, files commit number), `AsOf.time(instant)` (newest commit at or before it); a version no longer held is an `IOException` naming the table |
 | `TableSnapshot` | `version()`, `committed()`, `columns()`, `idColumn()`, `promoted()`, `vectorColumns()`, `dates()`, `day(date)` (files, rows, bytes, per-file bounds: from the log alone, no data read), `ids(date)` (sorted `IdMap`), `document(date, file, id)`, `documents(date, sink)`, `columns(date, asks)` (promoted columns as arrays), `vectors(request, sink)`, `vectorsOf(date, file, ids, columns)`, `scanFile(date, file, columns, where, sink)`; deleted rows (deletion vectors, delete files) are never returned |
-| `IdMaps` | a sorted id map written to and opened from a memory-mapped file (`IdMaps.write`, `open`) |
+| `IdMaps` | a sorted id map written to and opened from a memory-mapped file (`IdMaps.write`, `open`, `delete`): each write is a new version `<name>.v<n>` beside the name given, never a replace of a mapped file (Windows refuses that); `open` maps the newest and older ones are swept |
 | `ReadProblems` | what could not be read (a missing file, a corrupt footer), recorded rather than thrown, so a reader serves what it can and says what it could not |
 
 Whole-row scans, with projection and pushdown (`Expr`), stay on the store: `TableStore.scan(runtime, TableRef, ScanRequest)` returns a

@@ -20,23 +20,37 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AccessDeniedException;
+import java.nio.file.DirectoryStream;
+import java.nio.file.FileAlreadyExistsException;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * The product's one id-map file format: {@code LKIDMAP1}, the count, the files (int each), the ids' end offsets (int each) and the ids'
  * UTF-8 bytes. Where the files live, how long and how many is the host's: it gives the path.
+ *
+ * <p>A mapped file is never replaced: Windows refuses to replace or delete a file while it is mapped, and elsewhere a reader would see it
+ * change. Each {@link #write} makes a new version beside the name the host gave, {@code <name>.v<n>}, whole or not at all (a temporary file
+ * linked to a name no one has used), and {@link #open} maps the newest. Older versions are deleted when they no longer are the newest; one
+ * still mapped by a reader on Windows stays until a later write or {@link #delete} finds it released. A reader holding a map keeps reading the
+ * version it mapped, which never changes.
  */
 public final class IdMaps {
 
     private static final byte[] MAGIC = "LKIDMAP1".getBytes(StandardCharsets.US_ASCII);
+    private static final String VERSION = ".v";
+    private static final int TRIES = 20;
 
     private IdMaps() {
     }
 
-    /** Writes {@code map} to {@code file} (whole or not at all: a temporary file moved into place) and maps it. */
+    /** Writes {@code map} as the newest version of {@code file} (whole or not at all) and maps it (or a newer one another writer made meanwhile). */
     public static MappedIdMap write(IdMap map, Path file) throws IOException {
         int n = map.size();
         byte[][] ids = new byte[n][];
@@ -65,23 +79,115 @@ public final class IdMaps {
         Path parent = file.toAbsolutePath().getParent();
         Files.createDirectories(parent);
         Path tmp = Files.createTempFile(parent, file.getFileName().toString(), ".part");
+        Path written;
         try {
             Files.write(tmp, b.array());
-            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            written = claimNextVersion(tmp, file);
         } finally {
             Files.deleteIfExists(tmp);
         }
-        return open(file);
+        MappedIdMap mapped;
+        try {
+            mapped = map(written);
+        } catch (NoSuchFileException | AccessDeniedException superseded) {
+            return open(file);                                       // another writer's newer version came and swept this one: that is current
+        }
+        sweep(file, version(written, file));
+        return mapped;
     }
 
-    /** Maps an id-map file written by {@link #write}. */
+    /** Maps the newest version of an id-map file written by {@link #write} (or a file of the format at {@code file} itself, if none). */
     public static MappedIdMap open(Path file) throws IOException {
+        IOException last = null;
+        for (int t = 0; t < TRIES; t++) {
+            Path newest = newest(file);
+            try {
+                return map(newest);
+            } catch (NoSuchFileException | AccessDeniedException gone) {
+                last = gone;                                         // a newer version was written and this one deleted meanwhile: look again
+            }
+        }
+        throw last;
+    }
+
+    /** Deletes every version of {@code file} that no reader holds mapped; true when none is left. */
+    public static boolean delete(Path file) throws IOException {
+        sweep(file, Long.MAX_VALUE);
+        return versions(file).isEmpty() && Files.notExists(file);
+    }
+
+    /** The temporary file linked to the first version name after the newest; another writer taking that name first moves it on. */
+    private static Path claimNextVersion(Path tmp, Path file) throws IOException {
+        for (int t = 0; t < TRIES; t++) {
+            long next = versions(file).stream().mapToLong(v -> version(v, file)).max().orElse(0) + 1;
+            Path target = file.resolveSibling(file.getFileName() + VERSION + next);
+            try {
+                try {
+                    Files.createLink(target, tmp);                   // atomic and never replaces: a version once written never changes
+                } catch (UnsupportedOperationException | FileSystemException noLinks) {
+                    if (noLinks instanceof FileAlreadyExistsException taken) {
+                        throw taken;
+                    }
+                    Files.move(tmp, target);                         // a file system without hard links: refuses a name that exists
+                }
+                return target;
+            } catch (FileAlreadyExistsException taken) {
+                // another writer took this version: the next one
+            }
+        }
+        throw new IOException("no free version name for the id map " + file + " after " + TRIES + " tries");
+    }
+
+    private static Path newest(Path file) throws IOException {
+        return versions(file).stream().max(java.util.Comparator.comparingLong(v -> version(v, file))).orElse(file);
+    }
+
+    /** Deletes the versions below {@code keep}, and the file of the host's name itself; one still mapped (Windows) is left for later. */
+    private static void sweep(Path file, long keep) throws IOException {
+        List<Path> old = new ArrayList<>(versions(file).stream().filter(v -> version(v, file) < keep).toList());
+        old.add(file);
+        for (Path v : old) {
+            try {
+                Files.deleteIfExists(v);
+            } catch (IOException mapped) {
+                // still mapped by a reader (Windows): the next write or delete removes it
+            }
+        }
+    }
+
+    private static List<Path> versions(Path file) throws IOException {
+        Path parent = file.toAbsolutePath().getParent();
+        String prefix = file.getFileName() + VERSION;
+        List<Path> out = new ArrayList<>();
+        if (!Files.isDirectory(parent)) {
+            return out;
+        }
+        try (DirectoryStream<Path> d = Files.newDirectoryStream(parent)) {
+            for (Path p : d) {
+                String name = p.getFileName().toString();
+                if (name.startsWith(prefix) && name.length() > prefix.length() && name.substring(prefix.length()).chars().allMatch(Character::isDigit)
+                        && name.length() - prefix.length() < 19) {
+                    out.add(file.resolveSibling(name));
+                }
+            }
+        }
+        return out;
+    }
+
+    private static long version(Path v, Path file) {
+        return Long.parseLong(v.getFileName().toString().substring(file.getFileName().toString().length() + VERSION.length()));
+    }
+
+    private static MappedIdMap map(Path file) throws IOException {
         try (FileChannel ch = FileChannel.open(file, StandardOpenOption.READ)) {
             long size = ch.size();
             ByteBuffer m = ch.map(FileChannel.MapMode.READ_ONLY, 0, size).order(ByteOrder.LITTLE_ENDIAN);
             byte[] magic = new byte[MAGIC.length];
+            if (size < MAGIC.length + 4) {
+                throw new IOException(file + " is not an id-map file");
+            }
             m.get(0, magic);
-            if (size < MAGIC.length + 4 || !java.util.Arrays.equals(magic, MAGIC)) {
+            if (!java.util.Arrays.equals(magic, MAGIC)) {
                 throw new IOException(file + " is not an id-map file");
             }
             return new Mapped(m, m.getInt(MAGIC.length), size);

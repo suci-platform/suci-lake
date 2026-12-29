@@ -903,7 +903,7 @@ public final class Cycle {
             try {
                 Files.createDirectories(file.getParent());
                 Files.writeString(part, doc.toPrettyString());
-                Files.move(part, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+                com.ash.suci.tools.files.FileReplace.atomically(part, file);
             } catch (IOException | RuntimeException e) {
                 LOG.debug("data inbox: the run's plan could not be written: {}", e.toString());   // facts for the screen only: the load goes on
             }
